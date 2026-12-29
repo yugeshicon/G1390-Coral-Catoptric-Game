@@ -470,6 +470,28 @@ button:disabled {
 
 .pill-tide[hidden] { display: none !important; }
 
+.pill-sun-dir {
+  border-color: rgba(255, 226, 138, 0.36);
+}
+.pill-sun-dir strong { color: var(--accent-sun); }
+.pill-sun-dir[hidden] { display: none !important; }
+
+.pill-barriers {
+  border-color: rgba(46, 216, 149, 0.34);
+}
+.pill-barriers strong { color: var(--accent-green); }
+.pill-barriers.is-warn {
+  border-color: rgba(255, 204, 92, 0.65);
+  background: rgba(68, 44, 16, 0.78);
+}
+.pill-barriers.is-warn strong { color: #ffe08a; }
+.pill-barriers.is-active {
+  border-color: rgba(255, 118, 174, 0.72);
+  background: rgba(68, 22, 46, 0.82);
+}
+.pill-barriers.is-active strong { color: #ff9ec4; }
+.pill-barriers[hidden] { display: none !important; }
+
 .progress-pill { gap: 8px; }
 .progress-pill[hidden] { display: none !important; }
 

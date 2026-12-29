@@ -212,7 +212,9 @@
       el("pill-moves").hidden = isEndless;
       el("pill-elapsed").hidden = isEndless;
       el("pill-progress").hidden = isEndless;
+      el("pill-sun-dir").hidden = isEndless;
       el("pill-tide").hidden = isEndless;
+      if (isEndless) el("pill-barriers").hidden = true;
       el("pill-endless-wave").hidden = !isEndless;
       el("pill-endless-timer").hidden = !isEndless;
       el("pill-endless-lives").hidden = !isEndless;
@@ -250,6 +252,34 @@
           el("hud-tide-arrow").textContent = st.tide.arrow;
           el("hud-tide-timer").textContent = `${st.tide.timeLeft}s`;
           el("pill-tide").classList.toggle("is-ebb", st.tide.phase === "ebb");
+        }
+        // Incoming sunlight direction summary
+        const dirLabels = (lvl.emitters || []).map((em) => CC.CONFIG.DIRS[em.dir % 8].label);
+        el("hud-sun-dir").textContent = Array.from(new Set(dirLabels)).join("/");
+
+        // Live calcifying tide barrier status summary
+        const barList = lvl.tideBarriers || [];
+        const barPill = el("pill-barriers");
+        barPill.hidden = barList.length === 0;
+        if (barList.length > 0) {
+          const bStates = st.barrierStates || {};
+          let activeCnt = 0;
+          let warnMin = Infinity;
+          barList.forEach((tb) => {
+            const info = bStates[tb.id];
+            if (!info) return;
+            if (info.status === "active") activeCnt++;
+            else if (info.status === "warning") warnMin = Math.min(warnMin, info.timeLeft);
+          });
+          barPill.classList.toggle("is-active", activeCnt > 0);
+          barPill.classList.toggle("is-warn", activeCnt === 0 && warnMin < Infinity);
+          if (activeCnt > 0) {
+            el("hud-barriers").textContent = `${activeCnt} Active`;
+          } else if (warnMin < Infinity) {
+            el("hud-barriers").textContent = `Warn ${warnMin}s`;
+          } else {
+            el("hud-barriers").textContent = "Clear";
+          }
         }
       }
       el("btn-undo").disabled = st.undoStack.length === 0;
