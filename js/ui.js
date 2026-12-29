@@ -203,6 +203,7 @@
       el("pill-beacons").hidden = isEndless;
       el("pill-pearls").hidden = isEndless;
       el("pill-moves").hidden = isEndless;
+      el("pill-tide").hidden = isEndless;
       el("pill-endless-wave").hidden = !isEndless;
       el("pill-endless-timer").hidden = !isEndless;
       el("pill-endless-lives").hidden = !isEndless;
@@ -227,6 +228,12 @@
         el("pill-beacons").classList.toggle("is-active", lvl.beacons.length > 0 && litCount >= lvl.beacons.length);
         const pCount = st.optics && st.optics.hitPearls ? st.optics.hitPearls.size : 0;
         el("hud-pearls").textContent = `${pCount} / ${(lvl.pearls || []).length}`;
+        if (st.tide) {
+          el("hud-tide-label").textContent = st.tide.label;
+          el("hud-tide-arrow").textContent = st.tide.arrow;
+          el("hud-tide-timer").textContent = `${st.tide.timeLeft}s`;
+          el("pill-tide").classList.toggle("is-ebb", st.tide.phase === "ebb");
+        }
       }
       el("btn-undo").disabled = st.undoStack.length === 0;
       el("btn-redo").disabled = st.redoStack.length === 0;

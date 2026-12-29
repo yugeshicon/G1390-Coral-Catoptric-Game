@@ -106,10 +106,11 @@
       ]
     },
 
-    /* 3. Sunken Arch — introduces dragging a movable mirror */
+    /* 3. Sunken Arch — introduces dragging a movable mirror + tide shift */
     {
       id: "sunken-arch",
       name: "Sunken Arch",
+      tideShift: true,
       tip: "Drag the pearl-ringed mirror into an empty socket, then rotate it.",
       cols: 7,
       rows: 5,
@@ -288,10 +289,11 @@
       ]
     },
 
-    /* 8. Nautilus Passage — introduces linked Shell Portals */
+    /* 8. Nautilus Passage — introduces linked Shell Portals + tide shift */
     {
       id: "nautilus-passage",
       name: "Nautilus Passage",
+      tideShift: true,
       tip: "Beams entering a nautilus portal emerge from its twin in the same direction.",
       cols: 9,
       rows: 5,
@@ -417,10 +419,11 @@
       ]
     },
 
-    /* 11. Abyssal Orrery — switch + gate + coral/aqua orchid fusion */
+    /* 11. Abyssal Orrery — switch + gate + coral/aqua orchid fusion + tide shift */
     {
       id: "abyssal-orrery",
       name: "Abyssal Orrery",
+      tideShift: true,
       tip: "Awaken the golden switch with Coral light to unseal the Orchid chamber.",
       cols: 9,
       rows: 7,
@@ -519,11 +522,12 @@
       ]
     },
 
-    /* 13. The Deep Relay — Zone III: attenuation + Solar Relay */
+    /* 13. The Deep Relay — Zone III: attenuation + Solar Relay + tide shift */
     {
       id: "the-deep-relay",
       name: "The Deep Relay",
       zone: "abyss",
+      tideShift: true,
       tip: "Sunlight fades in the abyss — route it through the hex Solar Relay to recharge!",
       cols: 10,
       rows: 5,
@@ -671,11 +675,12 @@
       ]
     },
 
-    /* 17. Twilight Conduit — Relay + Valve + Portal + Color Filter */
+    /* 17. Twilight Conduit — Relay + Valve + Portal + Color Filter + tide shift */
     {
       id: "twilight-conduit",
       name: "Twilight Conduit",
       zone: "abyss",
+      tideShift: true,
       tip: "Recharge faded light with the Relay before jumping the abyssal wall.",
       cols: 10,
       rows: 6,
@@ -711,11 +716,12 @@
       ]
     },
 
-    /* 18. Heart of the Abyss — Grand Zone III Finale */
+    /* 18. Heart of the Abyss — Grand Zone III Finale + tide shift */
     {
       id: "heart-of-the-abyss",
       name: "Heart of the Abyss",
       zone: "abyss",
+      tideShift: true,
       tip: "Command every craft — toolkit, relay, switch, gate, spore, and Orchid fusion.",
       cols: 10,
       rows: 7,

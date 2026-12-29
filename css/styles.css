@@ -459,6 +459,17 @@ button:disabled {
   color: #fffbe6;
 }
 
+.pill-tide {
+  border-color: rgba(54, 232, 255, 0.36);
+}
+
+.pill-tide.is-ebb {
+  border-color: rgba(255, 138, 184, 0.44);
+  background: rgba(28, 34, 62, 0.78);
+}
+
+.pill-tide[hidden] { display: none !important; }
+
 .stat-label {
   color: var(--text-muted);
   font-size: 0.78rem;

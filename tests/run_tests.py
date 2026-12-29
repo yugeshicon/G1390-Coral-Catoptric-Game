@@ -522,6 +522,7 @@ def test_modules_and_cleanliness():
 
     required_exports = {
         "endless.js": ["createEndlessController"],
+        "tide.js": ["createTideController", "TIDE_DURATION"],
         "editor.js": ["compileLevel", "validateLevel", "createEditorUI"],
         "state.js": ["createStore", "computeScore", "migrateSave"],
         "audio.js": ["createAudio"],

@@ -13,9 +13,11 @@
     const audio = CC.Audio.createAudio();
     const renderer = CC.Renderer.createRenderer(canvas);
     const endless = CC.Endless ? CC.Endless.createEndlessController() : null;
+    const tide = CC.Tide ? CC.Tide.createTideController() : null;
     let ui = null;
     let editor = null;
     let endlessHudTick = 0;
+    let tideHudTick = 0;
 
     let rafId = 0;
     let lastTime = 0;
@@ -316,6 +318,10 @@
         st.activeModal = null;
         st.paused = false;
 
+        if (tide) {
+          tide.reset();
+          st.tide = tide.getState();
+        }
         prevLitBeacons = new Set();
         prevHitPearls = new Set();
         prevActiveSwitches = new Set();
@@ -715,6 +721,32 @@
 
       updatePieceInterpolation(dt);
       updateEffects(dt);
+      if (tide && store.state.screen === "playing") {
+        const tev = tide.tick(dt, store.state.paused, store.state.levelWon);
+        store.state.tide = tide.getState();
+        tideHudTick += dt;
+        if (tev) {
+          audio.playSwitch();
+          const st = store.state;
+          // On tide-dynamic chambers, shifting current gently nudges 1 rotatable mirror
+          if (st.level && st.level.tideShift && !st.levelWon) {
+            const rotList = st.pieces.filter((p) => p.rotatable);
+            if (rotList.length > 0) {
+              const target = rotList[tev.shiftCount % rotList.length];
+              target.orient = ((target.orient + tev.dir) % 4 + 4) % 4;
+              api.retrace(false);
+              spawnRipple(target.x, target.y, "54, 232, 255", 1.25);
+              ui.showToast(`${tev.phase === "flood" ? "Flood" : "Ebb"} tide shifted! Readjust your mirror`, 3200);
+            }
+          } else {
+            ui.showToast(`Current reversed — ${tev.phase === "flood" ? "Flood →" : "Ebb ←"} tide`, 2400);
+          }
+          ui.syncHUD();
+        } else if (tideHudTick >= 0.4) {
+          tideHudTick = 0;
+          ui.syncHUD();
+        }
+      }
       if (store.state.screen === "endless" && endless) {
         const ev = endless.tick(dt, store.state);
         endlessHudTick += dt;

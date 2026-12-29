@@ -152,7 +152,28 @@
 
     /* ---------------------- Ocean Backdrop ---------------------- */
 
-    function drawBackground(time, reduced, zone) {
+    // Animated water current flow streaks (direction driven by Ebb / Flood tide)
+    function drawCurrentStreaks(t, tideFlow) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineWidth = 1.6;
+      const dir = tideFlow >= 0 ? 1 : -1;
+      for (let i = 0; i < 12; i++) {
+        const y = (0.14 + (i * 0.068)) * height;
+        const speed = 0.055 + (i % 4) * 0.015;
+        const raw = ((i * 0.13) + t * speed * dir) % 1;
+        const x = ((raw + 1) % 1) * (width + 120) - 60;
+        const len = 36 + (i % 3) * 20;
+        ctx.strokeStyle = dir > 0 ? "rgba(102, 240, 255, 0.12)" : "rgba(255, 168, 206, 0.11)";
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + len * dir, y + Math.sin(t * 2 + i) * 3);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawBackground(time, reduced, zone, tideFlow) {
       const t = reduced ? 0 : time;
       const z = zone || ZONES.shallows;
 
@@ -209,6 +230,9 @@
 
       // Animated underwater caustic shimmer ribbons
       drawCausticRibbons(t);
+
+      // Visible Ebb/Flood water current flow streaks
+      drawCurrentStreaks(t, typeof tideFlow === "number" ? tideFlow : 1);
 
       // Distant translucent jellyfish drifting in outer water
       drawJellyfish(t);
@@ -1788,7 +1812,8 @@
       const reduced = !!(state.save && state.save.settings && state.save.settings.reducedMotion);
       const isDemo = state.screen === "title";
       const zone = isDemo ? ZONES.lagoon : (state.screen === "endless" ? ZONES.abyss : getZoneForLevel(state.levelIndex, state.level));
-      drawBackground(time, reduced, zone);
+      const tideFlow = state.tide ? state.tide.flow : 1;
+      drawBackground(time, reduced, zone, tideFlow);
 
       const activeLevel = isDemo ? CC.TITLE_DEMO : state.level;
       if (!activeLevel) return;
