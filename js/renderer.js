@@ -55,6 +55,21 @@
       hue: i % 3 === 0 ? "rgba(255, 168, 152, 0.34)" : (i % 3 === 1 ? "rgba(130, 236, 244, 0.3)" : "rgba(255, 224, 150, 0.32)")
     }));
 
+    // Shimmering golden sunlit dust flecks moving through the water column
+    const flecks = Array.from({ length: 28 }, (_, i) => ({
+      x: ((i * 0.047 + 0.09) % 1),
+      y: ((i * 0.071 + 0.05) % 1),
+      r: 0.9 + (i % 3) * 0.75,
+      speedY: 0.005 + (i % 5) * 0.0022,
+      phase: i * 1.53
+    }));
+
+    // Distant tranquil jellyfish silhouettes in outer water
+    const jellies = [
+      { x: 0.11, y: 0.28, r: 16, phase: 0.4, tint: "rgba(255, 146, 198, 0.24)" },
+      { x: 0.89, y: 0.34, r: 19, phase: 2.3, tint: "rgba(86, 236, 255, 0.22)" }
+    ];
+
     function resize() {
       dpr = Math.min(root.devicePixelRatio || 1, 2);
       width = root.innerWidth;
@@ -186,14 +201,23 @@
       }
       ctx.restore();
 
-      // Background reef silhouettes
+      // Undulating ocean surface shimmer where sunlight breaks through
+      drawSurfaceWaves(t, z);
+
+      // Background reef silhouettes, corals, sea plants, sunken mirrors & solar receivers
       drawReefSilhouettes(t, z);
 
       // Animated underwater caustic shimmer ribbons
       drawCausticRibbons(t);
 
+      // Distant translucent jellyfish drifting in outer water
+      drawJellyfish(t);
+
       // Graceful ambient reef fish
       drawReefFish(t);
+
+      // Moving golden sunlit water particles
+      drawSunFlecks(t);
 
       // Drifting bioluminescent plankton motes
       ctx.save();
@@ -225,6 +249,158 @@
         ctx.fillStyle = `rgba(255, 255, 255, ${b.alpha * 1.4})`;
         ctx.fill();
       }
+      ctx.restore();
+    }
+
+    function drawSurfaceWaves(t, z) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const waveGrad = ctx.createLinearGradient(0, 0, 0, 38);
+      waveGrad.addColorStop(0, `rgba(255, 236, 168, ${z.id === "abyss" ? 0.16 : 0.3})`);
+      waveGrad.addColorStop(0.55, `rgba(${z.rayRgba}, 0.12)`);
+      waveGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = waveGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      for (let x = 0; x <= width; x += 32) {
+        const y = 14 + Math.sin(x * 0.014 + t * 1.35) * 6 + Math.cos(x * 0.025 - t * 0.9) * 3;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(width, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSunFlecks(t) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (const fl of flecks) {
+        const fy = ((fl.y - t * fl.speedY) % 1 + 1) % 1;
+        const fx = fl.x * width + Math.sin(t * 0.7 + fl.phase) * 14;
+        const twinkle = 0.28 + Math.sin(t * 2.6 + fl.phase) * 0.24;
+        ctx.fillStyle = `rgba(255, 232, 152, ${twinkle})`;
+        ctx.beginPath();
+        ctx.arc(fx, fy * height, fl.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawJellyfish(t) {
+      ctx.save();
+      for (const jf of jellies) {
+        const jx = jf.x * width + Math.sin(t * 0.35 + jf.phase) * 20;
+        const jy = jf.y * height + Math.cos(t * 0.55 + jf.phase) * 18;
+        const squeeze = 1 + Math.sin(t * 1.9 + jf.phase) * 0.1;
+        ctx.save();
+        ctx.translate(jx, jy);
+
+        // Trailing delicate tendrils
+        ctx.strokeStyle = jf.tint;
+        ctx.lineWidth = 1.4;
+        for (let k = -2; k <= 2; k++) {
+          const sway = Math.sin(t * 1.8 + jf.phase + k * 0.7) * 6;
+          ctx.beginPath();
+          ctx.moveTo(k * jf.r * 0.24, 0);
+          ctx.quadraticCurveTo(k * jf.r * 0.28 + sway, jf.r * 0.9, k * jf.r * 0.2 - sway * 0.5, jf.r * 1.75);
+          ctx.stroke();
+        }
+
+        // Translucent bell dome
+        ctx.fillStyle = jf.tint;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, jf.r * squeeze, jf.r * 0.68 / squeeze, 0, Math.PI, 0, false);
+        ctx.quadraticCurveTo(0, jf.r * 0.18, -jf.r * squeeze, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 240, 250, 0.25)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawBgObservatoryProps(t) {
+      const leftX = width * 0.085;
+      const leftY = height * 0.86;
+      const rightX = width * 0.915;
+      const rightY = height * 0.85;
+      const pulse = 0.55 + Math.sin(t * 2.1) * 0.25;
+
+      // Soft ambient distant sun-bounce ray grazing from mirror across background
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const beamG = ctx.createLinearGradient(leftX, leftY - 46, leftX + width * 0.18, height * 0.34);
+      beamG.addColorStop(0, `rgba(255, 226, 140, ${0.14 * pulse})`);
+      beamG.addColorStop(0.5, `rgba(54, 232, 255, ${0.06 * pulse})`);
+      beamG.addColorStop(1, "rgba(54, 232, 255, 0)");
+      ctx.strokeStyle = beamG;
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(leftX + 4, leftY - 46);
+      ctx.lineTo(leftX + width * 0.16, height * 0.38);
+      ctx.stroke();
+      ctx.restore();
+
+      // Distant sunken pedestal Mirror (left terrace)
+      ctx.save();
+      ctx.translate(leftX, leftY);
+      ctx.fillStyle = "rgba(18, 56, 74, 0.82)";
+      ctx.beginPath();
+      ctx.moveTo(-16, 8);
+      ctx.lineTo(-10, -34);
+      ctx.lineTo(10, -34);
+      ctx.lineTo(16, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.translate(0, -44);
+      ctx.rotate(-0.55);
+      const mg = ctx.createLinearGradient(-22, -4, 22, 4);
+      mg.addColorStop(0, "rgba(120, 236, 248, 0.52)");
+      mg.addColorStop(0.5, "rgba(255, 246, 210, 0.78)");
+      mg.addColorStop(1, "rgba(120, 236, 248, 0.52)");
+      ctx.fillStyle = mg;
+      roundRectPath(-22, -4.5, 44, 9, 4);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 226, 148, 0.65)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+
+      // Distant glowing Solar Receiver Tower (right terrace)
+      ctx.save();
+      ctx.translate(rightX, rightY);
+      ctx.fillStyle = "rgba(18, 52, 74, 0.82)";
+      ctx.beginPath();
+      ctx.moveTo(-18, 8);
+      ctx.lineTo(-8, -44);
+      ctx.lineTo(8, -44);
+      ctx.lineTo(18, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing halo around receiver orb
+      const rg = ctx.createRadialGradient(0, -54, 2, 0, -54, 34);
+      rg.addColorStop(0, `rgba(255, 232, 152, ${0.58 * pulse})`);
+      rg.addColorStop(0.5, `rgba(255, 118, 174, ${0.22 * pulse})`);
+      rg.addColorStop(1, "rgba(255, 118, 174, 0)");
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(0, -54, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 226, 148, 0.72)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, -54, 15, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255, 246, 206, 0.86)";
+      ctx.beginPath();
+      ctx.arc(0, -54, 7.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
@@ -418,6 +594,11 @@
       drawSeaPlant(width * 0.10, height, height * 0.21, swayAlt * 0.85, "rgba(18, 142, 108, 0.56)", "rgba(56, 224, 160, 0.68)");
       drawSeaPlant(width * 0.90, height, height * 0.22, -swaySlow * 0.85, "rgba(18, 148, 112, 0.56)", "rgba(56, 224, 160, 0.68)");
       drawSeaPlant(width * 0.975, height, height * 0.28, -swayAlt, "rgba(22, 174, 122, 0.62)", "rgba(74, 238, 168, 0.76)");
+
+      // Distant sunken mirrors & solar receivers framing the reef sanctuary
+      if (width >= 680) {
+        drawBgObservatoryProps(t);
+      }
 
       // Foreground turquoise seagrass blades along the bottom border
       ctx.lineWidth = 3;
