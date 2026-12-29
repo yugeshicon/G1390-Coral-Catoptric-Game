@@ -86,8 +86,8 @@
       const key = `${width}x${height}:${level.cols}x${level.rows}:${isDemo ? 1 : 0}:${hasDock ? 1 : 0}`;
       if (key === layoutKey) return layout;
       layoutKey = key;
-      const topPad = isDemo ? 36 : (width < 820 ? 116 : 84);
-      const bottomPad = isDemo ? 36 : (hasDock ? (width < 820 ? 132 : 126) : (width < 820 ? 86 : 94));
+      const topPad = isDemo ? 36 : (width < 1240 ? 118 : 84);
+      const bottomPad = isDemo ? 36 : (hasDock ? (width < 820 ? 132 : 126) : (width < 820 ? 86 : 98));
       const sidePad = isDemo ? 32 : (width < 520 ? 16 : 42);
       const availW = Math.max(200, width - sidePad * 2);
       const availH = Math.max(160, height - topPad - bottomPad);

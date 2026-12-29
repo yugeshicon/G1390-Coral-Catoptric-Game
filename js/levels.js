@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Coral Catoptric — 12 Handcrafted, Verified Optical Puzzles + Title Demo
+   Coral Catoptric — 20 Handcrafted, Verified Optical Puzzles + Title Demo
    ==========================================================================
    Directions: 0:E, 1:SE, 2:S, 3:SW, 4:W, 5:NW, 6:N, 7:NE
    Orientations: 0:—, 1:\, 2:|, 3:/

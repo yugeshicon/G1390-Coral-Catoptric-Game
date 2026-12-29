@@ -170,11 +170,54 @@
       });
     }
 
+    function renderSavedList() {
+      const host = el("editor-saved-list");
+      const status = el("editor-status");
+      const list = store.state.save.customLevels || [];
+      if (status) status.textContent = `${list.length} saved custom chamber${list.length === 1 ? "" : "s"}`;
+      if (!host) return;
+      host.innerHTML = "";
+      if (list.length === 0) return;
+
+      list.forEach((lvl, idx) => {
+        const row = document.createElement("div");
+        row.className = "saved-chamber-row";
+
+        const title = document.createElement("span");
+        title.className = "saved-chamber-name";
+        title.textContent = lvl.name || `Custom #${idx + 1}`;
+
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.className = "btn btn-ghost saved-btn";
+        playBtn.textContent = "Play";
+        playBtn.addEventListener("click", () => {
+          ui.closeAllModals();
+          game.startCustomLevel(lvl);
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-danger-ghost saved-btn";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", () => {
+          store.state.save.customLevels.splice(idx, 1);
+          store.save();
+          renderSavedList();
+          ui.showToast("Custom chamber deleted");
+        });
+
+        row.appendChild(title);
+        row.appendChild(playBtn);
+        row.appendChild(delBtn);
+        host.appendChild(row);
+      });
+    }
+
     function open() {
       renderPalette();
       renderGrid();
-      const status = el("editor-status");
-      if (status) status.textContent = `${(store.state.save.customLevels || []).length} saved custom chambers`;
+      renderSavedList();
     }
 
     function bind() {
@@ -199,8 +242,8 @@
         if (!Array.isArray(store.state.save.customLevels)) store.state.save.customLevels = [];
         store.state.save.customLevels.push(lvl);
         store.save();
-        el("editor-status").textContent = `Saved "${lvl.name}" (${store.state.save.customLevels.length} total)`;
-        ui.showToast("Custom chamber saved!");
+        renderSavedList();
+        ui.showToast(`Saved "${lvl.name}"!`);
         game.checkAchievements();
       });
 

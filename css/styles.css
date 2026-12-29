@@ -1139,6 +1139,39 @@ kbd {
   -webkit-user-select: text;
 }
 
+.editor-saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.saved-chamber-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(12, 46, 62, 0.65);
+  border: 1px solid rgba(154, 232, 238, 0.16);
+}
+
+.saved-chamber-name {
+  flex: 1 1 auto;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-btn {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 0.76rem;
+  width: auto !important;
+}
+
 /* Achievements Grid */
 .achievements-grid {
   display: grid;
@@ -1304,10 +1337,13 @@ kbd {
 }
 
 /* Responsive */
-@media (max-width: 820px) {
-  .hud { padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); gap: 8px; }
+@media (max-width: 1240px) {
   .hud-top { flex-wrap: wrap; }
   .hud-center { order: 3; width: 100%; justify-content: center; flex-wrap: wrap; gap: 6px; }
+}
+
+@media (max-width: 820px) {
+  .hud { padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); gap: 8px; }
   .level-tip { max-width: 48vw; }
   .controls-hint { display: none; }
   .btn-tool { padding: 0 11px; font-size: 0.8rem; min-height: 36px; }
