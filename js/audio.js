@@ -12,6 +12,8 @@
     let masterGain = null;
     let ambienceGain = null;
     let ambienceStarted = false;
+    let musicTimer = null;
+    let musicStep = 0;
     let settings = { sfx: true, ambience: true, sfxVolume: 0.85, ambienceVolume: 0.65 };
     let noteCounter = 0;
     let activeScale = ZONES.shallows.scale;
@@ -72,6 +74,30 @@
       });
 
       updateAmbienceGain();
+
+      // Gentle generative underwater bell-harp music loop
+      if (!musicTimer) {
+        const pattern = [0, 2, 4, 5, 4, 3, 2, 1];
+        musicTimer = root.setInterval(() => {
+          if (!ctx || ctx.state !== "running" || !settings.ambience) return;
+          const vol = (typeof settings.ambienceVolume === "number" ? settings.ambienceVolume : 0.65) * 0.038;
+          if (vol <= 0.002) return;
+          const noteIdx = pattern[musicStep++ % pattern.length];
+          const freq = activeScale[noteIdx % activeScale.length] || 329.63;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(vol, now + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 1.7);
+        }, 1750);
+      }
     }
 
     function updateAmbienceGain() {
@@ -167,6 +193,17 @@
       playTideWarning() {
         tone(340, { duration: 0.14, volume: 0.08, type: "triangle", endFreq: 280 });
         tone(340, { duration: 0.16, volume: 0.08, type: "triangle", delay: 0.16, endFreq: 260 });
+      },
+
+      playBarrierCalcify() {
+        tone(220, { duration: 0.16, volume: 0.11, type: "triangle", endFreq: 135 });
+        tone(660, { duration: 0.11, volume: 0.06, type: "sine", delay: 0.02, endFreq: 420 });
+      },
+
+      playSunFocus() {
+        const s = activeScale;
+        tone(s[5] || 523.25, { duration: 0.36, volume: 0.09, type: "sine" });
+        tone((s[7] || 659.25) * 1.5, { duration: 0.44, volume: 0.05, type: "triangle", delay: 0.05 });
       },
 
       playRelayBoost() {

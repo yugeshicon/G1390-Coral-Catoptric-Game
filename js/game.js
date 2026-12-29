@@ -392,6 +392,7 @@
                 spawnSparks(b.x, b.y, col.rgba, 12);
               }
               audio.playBeacon();
+              audio.playSunFocus();
             }
           }
 
@@ -784,6 +785,14 @@
           }
           prevWarningBarriers = new Set(bRes.warningIds);
           if (activeChanged) {
+            for (const aid of bRes.activeIds) {
+              if (!prevActiveBarriers.has(aid)) {
+                audio.playBarrierCalcify();
+                const barObj = curLvl.tideBarriers.find((tb) => tb.id === aid);
+                if (barObj) spawnRipple(barObj.x, barObj.y, "255, 138, 184", 1.15);
+                break;
+              }
+            }
             prevActiveBarriers = new Set(bRes.activeIds);
             api.retrace(false);
             ui.syncHUD();

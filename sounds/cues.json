@@ -10,13 +10,16 @@
     { "id": "switch", "trigger": "Energize a pressure switch / open shell gate" },
     { "id": "relayBoost", "trigger": "Recharge faded light through a Solar Relay" },
     { "id": "sporePurify", "trigger": "Purify an Abyssal Spore" },
-    { "id": "beacon", "trigger": "Energize a reef anemone beacon" },
+    { "id": "beacon", "trigger": "Energize a reef anemone solar receiver" },
+    { "id": "sunFocus", "trigger": "Focus sunlight cleanly across reflectors" },
+    { "id": "tideWarning", "trigger": "Amber pre-calcification warning before tide barrier activates" },
+    { "id": "barrierCalcify", "trigger": "Tide barrier hardens into calcified coral" },
     { "id": "hint", "trigger": "Trigger smart Hint guide" },
     { "id": "achievement", "trigger": "Unlock a Sanctuary badge" },
     { "id": "win", "trigger": "Complete a chamber or clear a Blight Tide wave" }
   ],
   "ambience": {
-    "id": "oceanPad",
-    "description": "Gentle breathing low-pass harmonic underwater shimmer modulated by depth zone."
+    "id": "oceanPadAndMusic",
+    "description": "Gentle breathing harmonic underwater pad paired with a soft generative bell-harp melody modulated by depth zone."
   }
 }
