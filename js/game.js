@@ -159,10 +159,20 @@
       ui.syncScreen();
       ui.syncHUD();
       ui.showCompleteModal(result);
+      api.checkAchievements();
       ui.announce(`Chamber awakened! ${result.earned} of 3 pearls earned.`);
     }
 
     const api = {
+      checkAchievements() {
+        if (!CC.Achievements) return;
+        const unlocked = CC.Achievements.evaluateNewUnlocks(store);
+        if (unlocked.length > 0) {
+          audio.playAchievement();
+          ui.showToast(`Badge Unlocked: ${unlocked[0].icon} ${unlocked[0].title}`, 3400);
+        }
+      },
+
       unlockAudio() {
         audio.unlock();
       },
@@ -610,6 +620,7 @@
             if (ev.score > best.score) best.score = ev.score;
             if (ev.wave > best.wave) best.wave = ev.wave;
             store.save();
+            api.checkAchievements();
             ui.showEndlessGameOver(ev);
           }
         } else if (endlessHudTick >= 0.25) {

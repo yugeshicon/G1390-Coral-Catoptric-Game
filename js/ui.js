@@ -23,7 +23,8 @@
       settings: el("modal-settings"),
       complete: el("modal-complete"),
       victory: el("modal-victory"),
-      endlessOver: el("modal-endless-over")
+      endlessOver: el("modal-endless-over"),
+      achievements: el("modal-achievements")
     };
 
     function announce(text) {
@@ -119,6 +120,29 @@
       }
     }
 
+    function renderAchievements() {
+      const grid = el("achievements-grid");
+      if (!grid || !CC.Achievements) return;
+      grid.innerHTML = "";
+      const owned = new Set(store.state.save.achievements || []);
+      let count = 0;
+      CC.Achievements.LIST.forEach((ach) => {
+        const unlocked = owned.has(ach.id);
+        if (unlocked) count++;
+        const card = document.createElement("div");
+        card.className = "ach-card" + (unlocked ? " is-unlocked" : "");
+        card.innerHTML = `
+          <span class="ach-icon" aria-hidden="true">${ach.icon}</span>
+          <div class="ach-body">
+            <strong>${ach.title}</strong>
+            <small>${ach.desc}</small>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      el("achievements-summary").textContent = `${count} / ${CC.Achievements.LIST.length} badges unlocked`;
+    }
+
     function openModal(name) {
       Object.entries(modals).forEach(([k, node]) => {
         if (node) node.hidden = k !== name;
@@ -126,6 +150,7 @@
       store.state.activeModal = name;
       store.state.paused = name !== null;
       if (name === "levels") renderLevelsGrid();
+      if (name === "achievements") renderAchievements();
       if (name === "settings") syncSettingsInputs();
     }
 
@@ -272,6 +297,7 @@
         game.startLevel(idx);
       });
       el("btn-title-levels").addEventListener("click", () => openModal("levels"));
+      el("btn-title-achievements").addEventListener("click", () => openModal("achievements"));
       el("btn-title-help").addEventListener("click", () => openModal("help"));
       el("btn-title-settings").addEventListener("click", () => openModal("settings"));
 

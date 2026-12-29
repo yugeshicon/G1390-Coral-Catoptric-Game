@@ -47,7 +47,8 @@
           <button id="btn-blight-tide" class="btn btn-secondary" type="button">Blight Tide Defense</button>
           <div class="title-sub-actions">
             <button id="btn-title-levels" class="btn btn-ghost" type="button">Levels</button>
-            <button id="btn-title-help" class="btn btn-ghost" type="button">How to Play</button>
+            <button id="btn-title-achievements" class="btn btn-ghost" type="button">Badges</button>
+            <button id="btn-title-help" class="btn btn-ghost" type="button">Guide</button>
             <button id="btn-title-settings" class="btn btn-ghost" type="button">Settings</button>
           </div>
         </div>
@@ -363,6 +364,25 @@
         </div>
       </div>
     </section>
+    <!-- ======================== ACHIEVEMENTS ======================== -->
+    <section id="modal-achievements" class="modal" role="dialog" aria-modal="true" aria-labelledby="achievements-title" hidden>
+      <div class="modal-panel modal-wide">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">SANCTUARY HONORS</p>
+            <h2 id="achievements-title">Achievements</h2>
+          </div>
+          <button class="icon-btn modal-close" type="button" data-close="modal-achievements" aria-label="Close achievements">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div id="achievements-grid" class="achievements-grid"></div>
+        <div class="modal-footer-meta">
+          <span id="achievements-summary">0 / 10 badges unlocked</span>
+        </div>
+      </div>
+    </section>
+
     <!-- ======================== BLIGHT TIDE GAME OVER ======================== -->
     <section id="modal-endless-over" class="modal" role="dialog" aria-modal="true" aria-labelledby="endless-over-title" hidden>
       <div class="modal-panel modal-compact complete-panel">
@@ -394,6 +414,7 @@
   <script src="js/config.js"></script>
   <script src="js/state.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/achievements.js"></script>
   <script src="js/optics.js"></script>
   <script src="js/levels.js"></script>
   <script src="js/endless.js"></script>
