@@ -421,13 +421,27 @@
 
     /* ---------------------- Static Reef Elements ---------------------- */
 
-    function drawWalls(walls) {
+    function drawWalls(walls, optics) {
       const cs = layout.cellSize;
+      const wallGlows = optics && optics.wallGlows ? optics.wallGlows : null;
       (walls || []).forEach((w) => {
         const pt = cellCenter(w.x, w.y);
         const r = cs * 0.42;
+        const glowColorKey = wallGlows ? wallGlows.get(w.x + "," + w.y) : null;
+        const glowCol = glowColorKey ? COLORS[glowColorKey] : null;
         ctx.save();
         ctx.translate(pt.x, pt.y);
+
+        // Dynamic light-cast rim when struck by a beam
+        if (glowCol) {
+          const lg = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 1.48);
+          lg.addColorStop(0, `rgba(${glowCol.rgba}, 0.42)`);
+          lg.addColorStop(1, `rgba(${glowCol.rgba}, 0)`);
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         // Soft shadow under coral outcrop
         ctx.beginPath();
@@ -842,12 +856,14 @@
 
     /* ---------------------- Light Beams & Flares ---------------------- */
 
-    function drawBeams(optics, time, reduced) {
+    function drawBeams(optics, time, reduced, settings) {
       if (!optics || !optics.segments || optics.segments.length === 0) return;
       const t = reduced ? 0 : time;
       const cs = layout.cellSize;
+      const showFlow = !settings || settings.showFlow !== false;
+      const hiContrast = !!(settings && settings.highContrast);
 
-      // Pass 1 & 2: Additive luminous glow
+      // Pass 1 & 2: Additive luminous glow with attenuation support
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       ctx.lineCap = "round";
@@ -856,18 +872,20 @@
         const a = cellCenter(seg.x1, seg.y1);
         const b = cellCenter(seg.x2, seg.y2);
         const col = COLORS[seg.color] || COLORS.sun;
+        const pwr = typeof seg.power === "number" ? seg.power : 1;
+        const wMul = (0.72 + pwr * 0.28) * (hiContrast ? 1.2 : 1);
 
         // Wide bloom
-        ctx.strokeStyle = `rgba(${col.rgba}, 0.26)`;
-        ctx.lineWidth = Math.max(12, cs * 0.26);
+        ctx.strokeStyle = `rgba(${col.rgba}, ${(hiContrast ? 0.34 : 0.24) * pwr})`;
+        ctx.lineWidth = Math.max(12, cs * 0.26) * wMul;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
         ctx.stroke();
 
         // Saturated inner halo
-        ctx.strokeStyle = `rgba(${col.rgba}, 0.72)`;
-        ctx.lineWidth = Math.max(5, cs * 0.1);
+        ctx.strokeStyle = `rgba(${col.rgba}, ${(hiContrast ? 0.88 : 0.72) * (0.45 + pwr * 0.55)})`;
+        ctx.lineWidth = Math.max(5, cs * 0.1) * wMul;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
@@ -882,15 +900,17 @@
         const a = cellCenter(seg.x1, seg.y1);
         const b = cellCenter(seg.x2, seg.y2);
         const col = COLORS[seg.color] || COLORS.sun;
-        ctx.strokeStyle = col.core;
-        ctx.lineWidth = Math.max(2.2, cs * 0.04);
+        const pwr = typeof seg.power === "number" ? seg.power : 1;
+        ctx.strokeStyle = hiContrast ? "#ffffff" : col.core;
+        ctx.globalAlpha = 0.5 + pwr * 0.5;
+        ctx.lineWidth = Math.max(2.2, cs * (hiContrast ? 0.055 : 0.04)) * (0.75 + pwr * 0.25);
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
         ctx.stroke();
 
         // Animated flowing photon pulses showing beam direction
-        if (!reduced) {
+        if (!reduced && showFlow) {
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const len = Math.hypot(dx, dy);
@@ -901,23 +921,24 @@
               const frac = d / len;
               const px = a.x + dx * frac;
               const py = a.y + dy * frac;
-              ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+              ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
               ctx.beginPath();
-              ctx.arc(px, py, Math.max(2, cs * 0.036), 0, Math.PI * 2);
+              ctx.arc(px, py, Math.max(2, cs * 0.036 * (0.7 + pwr * 0.3)), 0, Math.PI * 2);
               ctx.fill();
             }
           }
         }
       }
+      ctx.globalAlpha = 1;
       ctx.restore();
 
-      // Pass 4: Starburst contact flares
+      // Pass 4: Starburst contact flares + splitter chromatic dispersion glint
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       for (const hit of optics.hits || []) {
         const pt = cellCenter(hit.x, hit.y);
         const col = COLORS[hit.color] || COLORS.sun;
-        const size = cs * (hit.kind === "beacon" || hit.kind === "split" ? 0.34 : (hit.kind === "filter_block" ? 0.24 : 0.22));
+        const size = cs * (hit.kind === "beacon" || hit.kind === "split" || hit.kind === "relay" ? 0.36 : (hit.kind === "filter_block" || hit.kind === "spore_block" ? 0.24 : 0.22));
         const g = ctx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, size);
         g.addColorStop(0, "rgba(255, 255, 255, 0.92)");
         g.addColorStop(0.4, `rgba(${col.rgba}, 0.58)`);
@@ -925,6 +946,31 @@
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, size, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (hit.kind === "split") {
+          // Subtle prismatic dispersion halo on splitter hits
+          const ringR = cs * (0.26 + Math.sin(t * 4.2) * 0.03);
+          ctx.strokeStyle = "rgba(120, 240, 255, 0.42)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Pass 5: Crossing-beam sparkle nodes
+      for (const ix of optics.intersections || []) {
+        const pt = cellCenter(ix.x, ix.y);
+        const col = COLORS[ix.color] || COLORS.sun;
+        const spR = cs * (0.12 + Math.sin(t * 5.2 + ix.x + ix.y) * 0.03);
+        const sg = ctx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, spR * 1.9);
+        sg.addColorStop(0, "rgba(255,255,255,0.9)");
+        sg.addColorStop(0.45, `rgba(${col.rgba}, 0.5)`);
+        sg.addColorStop(1, `rgba(${col.rgba}, 0)`);
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, spR * 1.9, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -1169,13 +1215,13 @@
       if (isDemo) ctx.globalAlpha = 0.72;
 
       drawBoardFrame(activeLevel, state, time, isDemo);
-      drawWalls(activeLevel.walls);
+      drawWalls(activeLevel.walls, activeOptics);
       drawPortals(activeLevel.portals, activeOptics, reduced ? 0 : time);
       drawSwitches(activeLevel.switches, activeOptics, reduced ? 0 : time);
       drawGates(activeLevel.gates, activeOptics, reduced ? 0 : time);
       drawFilters(activeLevel.filters, activeOptics);
       drawPearls(activeLevel.pearls, activeOptics, reduced ? 0 : time);
-      drawBeams(activeOptics, time, reduced);
+      drawBeams(activeOptics, time, reduced, state.save && state.save.settings);
       drawEmitters(activeLevel.emitters, reduced ? 0 : time);
       drawBeacons(activeLevel.beacons, activeOptics, isDemo ? null : state.beaconCharge, reduced ? 0 : time);
 
