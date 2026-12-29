@@ -22,7 +22,8 @@
       help: el("modal-help"),
       settings: el("modal-settings"),
       complete: el("modal-complete"),
-      victory: el("modal-victory")
+      victory: el("modal-victory"),
+      endlessOver: el("modal-endless-over")
     };
 
     function announce(text) {
@@ -146,11 +147,11 @@
     }
 
     function syncScreen() {
-      const isPlaying = store.state.screen === "playing";
+      const isActive = store.state.screen === "playing" || store.state.screen === "endless";
       app.dataset.screen = store.state.screen;
-      screenTitle.hidden = isPlaying;
-      hudTop.hidden = !isPlaying;
-      hudBottom.hidden = !isPlaying;
+      screenTitle.hidden = isActive;
+      hudTop.hidden = !isActive;
+      hudBottom.hidden = !isActive;
 
       const stats = store.getCompletedStats();
       el("title-progress-text").textContent = `${stats.cleared} / ${stats.totalLevels} Chambers Restored`;
@@ -165,15 +166,34 @@
       const st = store.state;
       const lvl = st.level;
       if (!lvl) return;
-      el("hud-level-badge").textContent = toRoman(st.levelIndex + 1);
-      el("hud-level-name").textContent = lvl.name;
-      el("hud-level-tip").textContent = lvl.tip || "";
-      el("hud-moves").textContent = String(st.moves);
-      el("hud-par").textContent = String(lvl.par);
-      const litCount = st.optics ? st.optics.litBeacons.size : 0;
-      el("hud-beacons").textContent = `${litCount} / ${lvl.beacons.length}`;
-      const pCount = st.optics && st.optics.hitPearls ? st.optics.hitPearls.size : 0;
-      el("hud-pearls").textContent = `${pCount} / ${(lvl.pearls || []).length}`;
+      const isEndless = st.screen === "endless";
+      el("pill-beacons").hidden = isEndless;
+      el("pill-pearls").hidden = isEndless;
+      el("pill-moves").hidden = isEndless;
+      el("pill-endless-wave").hidden = !isEndless;
+      el("pill-endless-timer").hidden = !isEndless;
+      el("pill-endless-lives").hidden = !isEndless;
+      el("btn-hint").hidden = isEndless;
+
+      if (isEndless && game.getEndlessStats) {
+        const es = game.getEndlessStats();
+        el("hud-level-badge").textContent = "∞";
+        el("hud-level-name").textContent = "Blight Tide";
+        el("hud-level-tip").textContent = `Score: ${es.score} • Best Wave: ${st.save.endlessBest.wave}`;
+        el("hud-wave").textContent = String(es.wave);
+        el("hud-timer").textContent = `${es.tideTimer}s`;
+        el("hud-lives").textContent = "♥".repeat(Math.max(0, es.lives)) || "0";
+      } else {
+        el("hud-level-badge").textContent = toRoman(st.levelIndex + 1);
+        el("hud-level-name").textContent = lvl.name;
+        el("hud-level-tip").textContent = lvl.tip || "";
+        el("hud-moves").textContent = String(st.moves);
+        el("hud-par").textContent = String(lvl.par);
+        const litCount = st.optics ? st.optics.litBeacons.size : 0;
+        el("hud-beacons").textContent = `${litCount} / ${lvl.beacons.length}`;
+        const pCount = st.optics && st.optics.hitPearls ? st.optics.hitPearls.size : 0;
+        el("hud-pearls").textContent = `${pCount} / ${(lvl.pearls || []).length}`;
+      }
       el("btn-undo").disabled = st.undoStack.length === 0;
       el("btn-redo").disabled = st.redoStack.length === 0;
 
@@ -234,9 +254,19 @@
       openModal("victory");
     }
 
+    function showEndlessGameOver(res) {
+      const best = store.state.save.endlessBest;
+      el("endless-wave-final").textContent = String(res.wave);
+      el("endless-score-final").textContent = String(res.score);
+      el("endless-best-final").textContent = String(best.score);
+      el("endless-over-note").textContent = `You purified ${res.totalPurified} abyssal spores (Best Wave: ${best.wave}).`;
+      openModal("endlessOver");
+    }
+
     function bindEvents() {
       // Title buttons
       el("btn-play").addEventListener("click", () => game.startLevel(0));
+      el("btn-blight-tide").addEventListener("click", () => game.startEndless());
       el("btn-continue").addEventListener("click", () => {
         const idx = Math.min(store.state.save.lastLevelIndex, CC.LEVELS.length - 1);
         game.startLevel(idx);
@@ -274,6 +304,8 @@
       el("btn-complete-levels").addEventListener("click", () => openModal("levels"));
       el("btn-victory-levels").addEventListener("click", () => openModal("levels"));
       el("btn-victory-title").addEventListener("click", () => { closeAllModals(); game.returnToTitle(); });
+      el("btn-endless-retry").addEventListener("click", () => { closeAllModals(); game.startEndless(); });
+      el("btn-endless-title").addEventListener("click", () => { closeAllModals(); game.returnToTitle(); });
 
       // Settings inputs
       const onSetting = (id, key) => {
@@ -318,7 +350,7 @@
       });
       Object.values(modals).forEach((modal) => {
         modal.addEventListener("click", (e) => {
-          if (e.target === modal && modal !== modals.complete && modal !== modals.victory) {
+          if (e.target === modal && modal !== modals.complete && modal !== modals.victory && modal !== modals.endlessOver) {
             closeAllModals();
           }
         });
@@ -334,6 +366,7 @@
       closeAllModals,
       showCompleteModal,
       showVictoryModal,
+      showEndlessGameOver,
       showToast,
       announce
     };

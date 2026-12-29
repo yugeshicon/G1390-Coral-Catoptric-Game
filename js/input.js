@@ -77,9 +77,13 @@
       st.ghostPreview = null;
     }
 
+    function isActivePlay() {
+      return store.state.screen === "playing" || store.state.screen === "endless";
+    }
+
     function updateCursor(cell) {
       const st = store.state;
-      if (st.screen !== "playing" || st.paused) {
+      if (!isActivePlay() || st.paused) {
         canvas.style.cursor = "default";
         return;
       }
@@ -102,7 +106,7 @@
     function onPointerDown(e) {
       game.unlockAudio();
       const st = store.state;
-      if (st.screen !== "playing" || st.paused || st.levelWon) return;
+      if (!isActivePlay() || st.paused || st.levelWon) return;
 
       const pt = getCanvasPoint(e);
       const cell = renderer.screenToCell(pt.x, pt.y);
@@ -155,7 +159,7 @@
 
     function onPointerMove(e) {
       const st = store.state;
-      if (st.screen !== "playing") return;
+      if (!isActivePlay()) return;
       const pt = getCanvasPoint(e);
       const cell = renderer.screenToCell(pt.x, pt.y);
       st.hoverCell = cell;
@@ -240,13 +244,13 @@
           if (st.activeModal !== "complete" && st.activeModal !== "victory") {
             ui.closeAllModals();
           }
-        } else if (st.screen === "playing") {
+        } else if (isActivePlay()) {
           ui.openModal("pause");
         }
         return;
       }
 
-      if (st.screen !== "playing" || st.paused) return;
+      if (!isActivePlay() || st.paused) return;
 
       // Ignore shortcuts when typing in form controls
       const tag = e.target && e.target.tagName;

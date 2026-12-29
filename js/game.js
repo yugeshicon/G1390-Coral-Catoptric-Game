@@ -12,7 +12,9 @@
     const store = CC.State.createStore();
     const audio = CC.Audio.createAudio();
     const renderer = CC.Renderer.createRenderer(canvas);
+    const endless = CC.Endless ? CC.Endless.createEndlessController() : null;
     let ui = null;
+    let endlessHudTick = 0;
 
     let rafId = 0;
     let lastTime = 0;
@@ -167,7 +169,51 @@
         audio.playError();
       },
 
+      getEndlessStats() {
+        return endless ? endless.getStats() : { wave: 1, score: 0, lives: 3, tideTimer: 0 };
+      },
+
+      startEndless() {
+        if (!endless) return;
+        audio.unlock();
+        const lvl = endless.start();
+        const st = store.state;
+        st.levelIndex = 12;
+        st.level = lvl;
+        st.isCustomPlay = false;
+        st.pieces = [];
+        st.sockets = [];
+        st.inventory = store.cloneInventory(lvl.inventory);
+        st.selectedStockType = "mirror";
+        st.nextStockSeq = 1;
+        st.visualAngles = {};
+        st.visualPos = {};
+        st.beaconCharge = {};
+        st.moves = 0;
+        st.undoStack = [];
+        st.redoStack = [];
+        st.levelWon = false;
+        st.winTimer = 0;
+        st.selectedPieceId = null;
+        st.drag = null;
+        st.hint = null;
+        st.ghostPreview = null;
+        st.effects = [];
+        st.screen = "endless";
+        st.activeModal = null;
+        st.paused = false;
+        prevLitBeacons = new Set();
+        prevHitPearls = new Set();
+        prevActiveSwitches = new Set();
+        this.retrace(true);
+        ui.closeAllModals();
+        ui.syncScreen();
+        ui.syncHUD();
+        ui.showToast("Place mirrors from Toolkit to purify Wave 1 spores!");
+      },
+
       startLevel(index) {
+        if (endless) endless.stop();
         audio.unlock();
         const levels = CC.LEVELS || [];
         const safeIdx = Math.max(0, Math.min(index, levels.length - 1));
@@ -214,6 +260,7 @@
       },
 
       returnToTitle() {
+        if (endless) endless.stop();
         store.state.screen = "title";
         store.state.paused = false;
         store.state.activeModal = null;
@@ -273,6 +320,10 @@
       },
 
       resetLevel() {
+        if (store.state.screen === "endless") {
+          this.startEndless();
+          return;
+        }
         if (!store.state.level) return;
         audio.playClick();
         this.startLevel(store.state.levelIndex);
@@ -506,7 +557,35 @@
 
       updatePieceInterpolation(dt);
       updateEffects(dt);
-      updateBeaconsAndWin(dt);
+      if (store.state.screen === "endless" && endless) {
+        const ev = endless.tick(dt, store.state);
+        endlessHudTick += dt;
+        if (ev) {
+          if (ev.event === "wave_clear") {
+            audio.playWin();
+            api.retrace(false);
+            ui.showToast(`Wave ${ev.wave} — +bonus optics!`);
+            ui.syncHUD();
+          } else if (ev.event === "tide_hit") {
+            audio.playError();
+            api.retrace(true);
+            ui.showToast(`Tide surged! ${ev.lives} vitality left`);
+            ui.syncHUD();
+          } else if (ev.event === "game_over") {
+            audio.playError();
+            const best = store.state.save.endlessBest;
+            if (ev.score > best.score) best.score = ev.score;
+            if (ev.wave > best.wave) best.wave = ev.wave;
+            store.save();
+            ui.showEndlessGameOver(ev);
+          }
+        } else if (endlessHudTick >= 0.25) {
+          endlessHudTick = 0;
+          ui.syncHUD();
+        }
+      } else {
+        updateBeaconsAndWin(dt);
+      }
       renderer.render(store.state, elapsed);
       rafId = root.requestAnimationFrame(frame);
     }
