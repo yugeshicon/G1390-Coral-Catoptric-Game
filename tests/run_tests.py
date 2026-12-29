@@ -463,7 +463,13 @@ def test_levels():
         assert len(w_pearls) == total_p, f"L{idx} {lvl['name']} pearls {len(w_pearls)}/{total_p}"
         assert len(w_spores) == total_s, f"L{idx} {lvl['name']} spores {len(w_spores)}/{total_s}"
 
-    print(f"[PASS] All {len(levels)} campaign levels + TITLE_DEMO verified solvable")
+    # Verify Level 1 onboarding constraints: 2 reflector nodes, no tide barriers
+    l1 = levels[0]
+    assert len(l1["pieces"]) == 2 and all(p["type"] == "mirror" for p in l1["pieces"])
+    assert not l1.get("gates") and not l1.get("switches") and not l1.get("spores")
+    assert not l1.get("tideShift")
+
+    print(f"[PASS] All {len(levels)} campaign levels + TITLE_DEMO verified solvable (L1 constraints OK)")
 
 
 def test_optics_v2_edge_cases():

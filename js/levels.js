@@ -45,11 +45,12 @@
   };
 
   CC.LEVELS = [
-    /* 1. First Caustic — two parabolic reflector nodes guiding sunlight */
+    /* 1. First Caustic — single-screen tutorial with two reflector nodes, no tide barriers */
     {
       id: "first-caustic",
       name: "First Caustic",
-      tip: "Tilt reflector nodes 1 & 2 to bounce sunlight into the solar receiver.",
+      tideShift: false,
+      tip: "Tilt reflector nodes 1 & 2 to focus sunlight into the solar receiver.",
       cols: 7,
       rows: 5,
       par: 3,

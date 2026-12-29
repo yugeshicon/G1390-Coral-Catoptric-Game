@@ -1747,6 +1747,47 @@
       }
     }
 
+    function drawLevel1Guide(level, state, time) {
+      if (!level || level.id !== "first-caustic" || state.levelWon) return;
+      const optics = state.optics;
+      if (optics && optics.litBeacons.size >= level.beacons.length) return;
+
+      const m1 = state.pieces.find((p) => p.id === "m1");
+      const m2 = state.pieces.find((p) => p.id === "m2");
+      const b1 = (level.beacons || [])[0];
+      const cs = layout.cellSize;
+      const bob = Math.sin(time * 3.4) * 3;
+
+      function pill(gx, gy, text, accent) {
+        const pt = cellCenter(gx, gy);
+        const y = pt.y - cs * 0.62 + bob;
+        ctx.save();
+        ctx.font = `700 ${Math.max(10, Math.round(cs * 0.14))}px ${UI_FONT}`;
+        const tw = ctx.measureText(text).width + 18;
+        const th = Math.max(20, Math.round(cs * 0.25));
+        roundRectPath(pt.x - tw * 0.5, y - th * 0.5, tw, th, 99);
+        ctx.fillStyle = "rgba(5, 28, 46, 0.9)";
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = "#fff9e0";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, pt.x, y + 0.5);
+        ctx.restore();
+      }
+
+      if (m1 && m1.orient !== 3) {
+        pill(m1.x, m1.y, "1. Tilt Mirror (Click / E)", "#ffe28a");
+      } else if (m2 && m2.orient !== 3) {
+        pill(m2.x, m2.y, "2. Switch & Tilt Node 2", "#36e8ff");
+      }
+      if (b1) {
+        pill(b1.x, b1.y, "Focus sunlight here", "#ff99c2");
+      }
+    }
+
     function drawHintGhost(state, time) {
       const hint = state.hint;
       if (!hint) return;
@@ -1849,6 +1890,7 @@
       if (!isDemo) {
         drawGhostPreview(state, time);
         drawHintGhost(state, time);
+        drawLevel1Guide(activeLevel, state, time);
       }
 
       // Draw interactive pieces with 1-based node badges
