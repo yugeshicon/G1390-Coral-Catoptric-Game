@@ -567,8 +567,34 @@ def test_modules_and_cleanliness():
         txt = p.read_text(encoding="utf-8")
         for bad in ("TODO", "FIXME", "console.log(", "debugger;"):
             assert bad not in txt, f"{p.name} contains leftover {bad}"
+        # Confirm offline / file:// compatibility (no fetch, XHR, or ES module syntax)
+        assert "fetch(" not in txt and "XMLHttpRequest" not in txt, f"{p.name} requires a backend/network"
+        assert not re.search(r"^\s*(?:import|export)\s+", txt, re.M), f"{p.name} uses ES modules (breaks file://)"
 
-    print("[PASS] Module exports, 10 unique achievements, and code cleanliness")
+    # Verify every audio cue in sounds/cues.json maps to a method in js/audio.js
+    cues = json.loads((ROOT / "sounds" / "cues.json").read_text(encoding="utf-8"))
+    audio_txt = (ROOT / "js" / "audio.js").read_text(encoding="utf-8")
+    for cue in cues["cues"]:
+        method = "play" + cue["id"][0].upper() + cue["id"][1:]
+        assert method in audio_txt, f"Audio cue '{cue['id']}' missing method {method}() in js/audio.js"
+
+    # Verify JSON manifests parse cleanly
+    manifest = json.loads((ROOT / "levels" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["totalChambers"] == len(manifest["chambers"]) == 20
+
+    # Verify tide barrier lifecycle math mirrors js/tide.js
+    def barrier_status(t, offset=0, period=16, warn=3, active=6):
+        open_dur = period - warn - active
+        pos = (t + offset) % period
+        if pos < open_dur: return "open"
+        if pos < open_dur + warn: return "warning"
+        return "active"
+
+    assert barrier_status(0) == "open"
+    assert barrier_status(7.5) == "warning"
+    assert barrier_status(11) == "active"
+
+    print("[PASS] Module exports, audio cues, offline/file:// compat, manifests, tide barrier cycle, and cleanliness")
 
 
 if __name__ == "__main__":

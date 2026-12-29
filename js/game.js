@@ -115,7 +115,7 @@
 
     function updateBeaconsAndWin(dt) {
       const st = store.state;
-      if (st.screen !== "playing" || !st.level || st.paused || st.levelWon) return;
+      if (st.screen !== "playing" || !st.level || st.paused || st.levelWon || st.levelFailed) return;
       const beacons = st.level.beacons || [];
       const optics = st.optics;
       if (!optics) return;
@@ -146,7 +146,7 @@
 
     function completeCurrentLevel() {
       const st = store.state;
-      if (st.levelWon || !st.level) return;
+      if (st.levelWon || st.levelFailed || !st.level) return;
       st.levelWon = true;
 
       const bonusTotal = (st.level.pearls || []).length;
@@ -472,7 +472,7 @@
 
       undo() {
         const st = store.state;
-        if (st.undoStack.length === 0 || st.levelWon) return;
+        if (st.undoStack.length === 0 || st.levelWon || st.levelFailed) return;
         st.redoStack.push({
           pieces: store.clonePieces(st.pieces),
           inventory: store.cloneInventory(st.inventory),
@@ -491,7 +491,7 @@
 
       redo() {
         const st = store.state;
-        if (st.redoStack.length === 0 || st.levelWon) return;
+        if (st.redoStack.length === 0 || st.levelWon || st.levelFailed) return;
         st.undoStack.push({
           pieces: store.clonePieces(st.pieces),
           inventory: store.cloneInventory(st.inventory),
@@ -539,7 +539,7 @@
 
       placeStockPiece(type, x, y) {
         const st = store.state;
-        if (st.levelWon || !st.inventory || (st.inventory[type] || 0) <= 0) return false;
+        if (st.levelWon || st.levelFailed || !st.inventory || (st.inventory[type] || 0) <= 0) return false;
         if (this.isCellOccupied(x, y)) {
           audio.playError();
           ui.showToast("Choose an open tile");
@@ -575,7 +575,7 @@
       reclaimSelected() {
         const st = store.state;
         const idx = st.pieces.findIndex((p) => p.id === st.selectedPieceId && p.fromStock);
-        if (idx === -1 || st.levelWon) return false;
+        if (idx === -1 || st.levelWon || st.levelFailed) return false;
         const p = st.pieces[idx];
         store.pushUndoSnapshot();
         st.pieces.splice(idx, 1);
@@ -616,7 +616,7 @@
       rotatePiece(pieceId, delta) {
         const st = store.state;
         const p = st.pieces.find((item) => item.id === pieceId);
-        if (!p || !p.rotatable || st.levelWon) return;
+        if (!p || !p.rotatable || st.levelWon || st.levelFailed) return;
         store.pushUndoSnapshot();
         p.orient = ((p.orient + delta) % 4 + 4) % 4;
         st.moves++;
@@ -630,7 +630,7 @@
       movePiece(pieceId, nx, ny) {
         const st = store.state;
         const p = st.pieces.find((item) => item.id === pieceId);
-        if (!p || !p.movable || st.levelWon) return;
+        if (!p || !p.movable || st.levelWon || st.levelFailed) return;
         store.pushUndoSnapshot();
         p.x = nx;
         p.y = ny;
