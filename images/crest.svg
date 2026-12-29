@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="crestGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe7a3" />
+      <stop offset="50%" stop-color="#5ce1e6" />
+      <stop offset="100%" stop-color="#ff7a90" />
+    </linearGradient>
+  </defs>
+  <polygon points="32,6 54,32 32,58 10,32" fill="none" stroke="url(#crestGrad)" stroke-width="2.5" />
+  <circle cx="32" cy="32" r="8" fill="#fff4d6" opacity="0.92" />
+  <line x1="6" y1="32" x2="24" y2="32" stroke="#ffe7a3" stroke-width="2.5" stroke-linecap="round" />
+  <line x1="32" y1="32" x2="54" y2="14" stroke="#5ce1e6" stroke-width="2.5" stroke-linecap="round" />
+  <line x1="32" y1="32" x2="52" y2="50" stroke="#ff7a90" stroke-width="2.5" stroke-linecap="round" />
+</svg>

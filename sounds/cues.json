@@ -1,0 +1,22 @@
+{
+  "engine": "Web Audio API procedural synthesizer (js/audio.js)",
+  "notes": "Zero external audio downloads required; works offline and via file://.",
+  "cues": [
+    { "id": "click", "trigger": "UI button, Undo, Redo, Reset" },
+    { "id": "rotate", "trigger": "Rotate mirror or splitter (±45°)" },
+    { "id": "move", "trigger": "Move pearl-socket or place toolkit piece" },
+    { "id": "error", "trigger": "Invalid placement or tide surge" },
+    { "id": "pearl", "trigger": "Illuminate a bonus golden pearl" },
+    { "id": "switch", "trigger": "Energize a pressure switch / open shell gate" },
+    { "id": "relayBoost", "trigger": "Recharge faded light through a Solar Relay" },
+    { "id": "sporePurify", "trigger": "Purify an Abyssal Spore" },
+    { "id": "beacon", "trigger": "Energize a reef anemone beacon" },
+    { "id": "hint", "trigger": "Trigger smart Hint guide" },
+    { "id": "achievement", "trigger": "Unlock a Sanctuary badge" },
+    { "id": "win", "trigger": "Complete a chamber or clear a Blight Tide wave" }
+  ],
+  "ambience": {
+    "id": "oceanPad",
+    "description": "Gentle breathing low-pass harmonic underwater shimmer modulated by depth zone."
+  }
+}
