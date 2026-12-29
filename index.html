@@ -30,15 +30,16 @@
         <p class="game-subtitle">Bend living sunlight through nacre mirrors, sea-glass filters, and tidal portals to awaken the reef.</p>
 
         <div class="title-actions">
-          <button id="btn-play" class="btn btn-primary btn-lg" type="button">Play Campaign</button>
+          <button id="btn-play" class="btn btn-primary btn-lg" type="button">Play</button>
           <button id="btn-continue" class="btn btn-secondary btn-lg" type="button" hidden>Continue</button>
           <button id="btn-blight-tide" class="btn btn-secondary" type="button">Blight Tide Defense</button>
           <div class="title-sub-actions">
-            <button id="btn-title-levels" class="btn btn-ghost" type="button">Levels</button>
+            <button id="btn-title-levels" class="btn btn-ghost" type="button">Level Selection</button>
+            <button id="btn-title-help" class="btn btn-ghost" type="button">How to Play</button>
+            <button id="btn-title-settings" class="btn btn-ghost" type="button">Settings</button>
             <button id="btn-title-editor" class="btn btn-ghost" type="button">Architect</button>
             <button id="btn-title-achievements" class="btn btn-ghost" type="button">Badges</button>
-            <button id="btn-title-help" class="btn btn-ghost" type="button">Guide</button>
-            <button id="btn-title-settings" class="btn btn-ghost" type="button">Settings</button>
+            <button id="btn-title-exit" class="btn btn-ghost btn-exit" type="button">Exit</button>
           </div>
         </div>
 
@@ -416,6 +417,19 @@
           <button id="btn-editor-clear" class="btn btn-danger-ghost" type="button">Clear</button>
         </div>
         <textarea id="editor-code" class="editor-code" rows="2" placeholder="Exported or pasted JSON share code appears here..." aria-label="Chamber JSON share code"></textarea>
+      </div>
+    </section>
+
+    <!-- ======================== EXIT CONFIRM / FAREWELL ======================== -->
+    <section id="modal-exit" class="modal" role="dialog" aria-modal="true" aria-labelledby="exit-title" hidden>
+      <div class="modal-panel modal-compact complete-panel">
+        <p class="eyebrow">LEAVING SANCTUARY</p>
+        <h2 id="exit-title">Exit Coral Catoptric?</h2>
+        <p class="complete-note" id="exit-note">Your progress and pearls are safely saved in this browser. Close this tab anytime, or return to the reef.</p>
+        <div class="stack-actions">
+          <button id="btn-exit-confirm" class="btn btn-primary" type="button">Exit Game</button>
+          <button id="btn-exit-cancel" class="btn btn-secondary" type="button">Stay in Menu</button>
+        </div>
       </div>
     </section>
 

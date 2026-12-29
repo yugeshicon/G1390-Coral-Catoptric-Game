@@ -25,7 +25,8 @@
       victory: el("modal-victory"),
       endlessOver: el("modal-endless-over"),
       achievements: el("modal-achievements"),
-      editor: el("modal-editor")
+      editor: el("modal-editor"),
+      exit: el("modal-exit")
     };
 
     function announce(text) {
@@ -311,6 +312,25 @@
       el("btn-title-achievements").addEventListener("click", () => openModal("achievements"));
       el("btn-title-help").addEventListener("click", () => openModal("help"));
       el("btn-title-settings").addEventListener("click", () => openModal("settings"));
+      el("btn-title-exit").addEventListener("click", () => {
+        el("exit-title").textContent = "Exit Coral Catoptric?";
+        el("exit-note").textContent = "Your progress and pearls are safely saved in this browser. Close this tab anytime, or return to the reef.";
+        el("btn-exit-confirm").hidden = false;
+        el("btn-exit-cancel").textContent = "Stay in Menu";
+        openModal("exit");
+      });
+      el("btn-exit-confirm").addEventListener("click", () => {
+        // Attempt native window close (works in app/popup contexts); otherwise show clean farewell note.
+        try {
+          root.close();
+        } catch (_) {}
+        el("exit-title").textContent = "Thank You for Playing";
+        el("exit-note").textContent = "Your browser keeps this tab open for security. You can safely close the tab now, or return anytime!";
+        el("btn-exit-confirm").hidden = true;
+        el("btn-exit-cancel").textContent = "Return to Game";
+        announce("Thank you for playing Coral Catoptric.");
+      });
+      el("btn-exit-cancel").addEventListener("click", () => closeAllModals());
 
       // HUD buttons
       el("btn-hud-menu").addEventListener("click", () => openModal("pause"));
