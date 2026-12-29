@@ -466,8 +466,87 @@ def test_levels():
     print(f"[PASS] All {len(levels)} campaign levels + TITLE_DEMO verified solvable")
 
 
+def test_optics_v2_edge_cases():
+    # Relay recharge across attenuation limit
+    lvl = {
+        "cols": 8, "rows": 3, "beamRange": 4,
+        "emitters": [{"id": "e1", "x": 0, "y": 1, "dir": 0, "color": "sun"}],
+        "beacons": [{"id": "b1", "x": 7, "y": 1, "color": "sun"}],
+        "relays": [{"id": "r1", "x": 3, "y": 1}],
+        "valves": [{"x": 5, "y": 1, "dir": 0}],
+        "spores": [{"id": "sp1", "x": 6, "y": 1, "color": "any"}],
+    }
+    lit, _, _, _, _, spores, relays = trace_level(lvl, [])
+    assert lit == {"b1"} and spores == {"sp1"} and relays == {"r1"}
+
+    # Without relay, beam fades out before reaching beacon
+    lit_no_relay, *_ = trace_level(dict(lvl, relays=[]), [])
+    assert not lit_no_relay
+
+    # Reversed one-way shell valve blocks ray
+    lit_bad_valve, *_ = trace_level(dict(lvl, valves=[{"x": 5, "y": 1, "dir": 4}]), [])
+    assert not lit_bad_valve
+
+    # Mismatched spore color blocks sunlight
+    lit_bad_spore, *_ = trace_level(dict(lvl, spores=[{"id": "sp1", "x": 6, "y": 1, "color": "coral"}]), [])
+    assert not lit_bad_spore
+
+    # Diagonal corner pinch blocks light between touching orthogonal walls
+    pinch = {
+        "cols": 4, "rows": 4,
+        "emitters": [{"id": "e1", "x": 0, "y": 0, "dir": 1, "color": "sun"}],
+        "beacons": [{"id": "b1", "x": 2, "y": 2, "color": "sun"}],
+        "walls": [{"x": 1, "y": 0}, {"x": 0, "y": 1}],
+    }
+    lit_pinch, *_ = trace_level(pinch, [])
+    assert not lit_pinch
+
+    # Mirror-facing-mirror infinite loop terminates safely
+    loop_lvl = {
+        "cols": 5, "rows": 3,
+        "emitters": [{"id": "e1", "x": 0, "y": 1, "dir": 0, "color": "sun"}],
+        "beacons": [],
+    }
+    loop_pieces = [
+        {"id": "m1", "type": "mirror", "x": 2, "y": 1, "orient": 2},
+        {"id": "m2", "type": "mirror", "x": 4, "y": 1, "orient": 2},
+    ]
+    trace_level(loop_lvl, loop_pieces)
+    print("[PASS] Optics v2 edge cases (relay, fade, valve, spore, pinch, loop)")
+
+
+def test_modules_and_cleanliness():
+    ach_txt = (ROOT / "js" / "achievements.js").read_text(encoding="utf-8")
+    ach_ids = re.findall(r'id:\s*"([^"]+)"', ach_txt)
+    assert len(ach_ids) == 10 and len(ach_ids) == len(set(ach_ids)), f"Expected 10 unique achievements, got {ach_ids}"
+
+    required_exports = {
+        "endless.js": ["createEndlessController"],
+        "editor.js": ["compileLevel", "validateLevel", "createEditorUI"],
+        "state.js": ["createStore", "computeScore", "migrateSave"],
+        "audio.js": ["createAudio"],
+        "optics.js": ["traceLevel", "applyFilter"],
+        "renderer.js": ["createRenderer"],
+        "input.js": ["createInput"],
+        "ui.js": ["createUI"],
+    }
+    for fname, symbols in required_exports.items():
+        txt = (ROOT / "js" / fname).read_text(encoding="utf-8")
+        for sym in symbols:
+            assert sym in txt, f"{fname} missing export {sym}"
+
+    for p in sorted((ROOT / "js").glob("*.js")):
+        txt = p.read_text(encoding="utf-8")
+        for bad in ("TODO", "FIXME", "console.log(", "debugger;"):
+            assert bad not in txt, f"{p.name} contains leftover {bad}"
+
+    print("[PASS] Module exports, 10 unique achievements, and code cleanliness")
+
+
 if __name__ == "__main__":
     test_reflection_invariants()
     test_static_integrity()
+    test_optics_v2_edge_cases()
+    test_modules_and_cleanliness()
     test_levels()
     print("=== SUITE PASSED ===")

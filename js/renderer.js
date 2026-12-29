@@ -14,6 +14,7 @@
     let height = 720;
     let dpr = 1;
     let demoOpticsCache = null;
+    let layoutKey = "";
     let layout = { cellSize: 72, originX: 0, originY: 0, cols: 7, rows: 5, boardW: 504, boardH: 360 };
 
     // Seeded ambient entities (deterministic, zero per-frame allocations)
@@ -65,10 +66,13 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    function computeLayout(level, isDemo) {
+    function computeLayout(level, isDemo, hasDock) {
       if (!level) return layout;
+      const key = `${width}x${height}:${level.cols}x${level.rows}:${isDemo ? 1 : 0}:${hasDock ? 1 : 0}`;
+      if (key === layoutKey) return layout;
+      layoutKey = key;
       const topPad = isDemo ? 36 : (width < 820 ? 116 : 84);
-      const bottomPad = isDemo ? 36 : (width < 820 ? 86 : 94);
+      const bottomPad = isDemo ? 36 : (hasDock ? (width < 820 ? 132 : 126) : (width < 820 ? 86 : 94));
       const sidePad = isDemo ? 32 : (width < 520 ? 16 : 42);
       const availW = Math.max(200, width - sidePad * 2);
       const availH = Math.max(160, height - topPad - bottomPad);
@@ -1398,7 +1402,9 @@
       const activePieces = isDemo ? activeLevel.pieces : state.pieces;
       const activeOptics = isDemo ? (demoOpticsCache || (demoOpticsCache = CC.Optics.traceLevel(activeLevel, activePieces))) : state.optics;
 
-      computeLayout(activeLevel, isDemo);
+      const hasDock = !isDemo && ((activeLevel.inventory && ((activeLevel.inventory.mirror || 0) > 0 || (activeLevel.inventory.splitter || 0) > 0)) ||
+        (state.pieces || []).some((p) => p.fromStock));
+      computeLayout(activeLevel, isDemo, hasDock);
 
       // On Title screen, render the live luminous observatory gently dimmed behind the card
       ctx.save();
