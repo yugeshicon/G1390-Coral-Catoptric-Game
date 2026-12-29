@@ -216,7 +216,7 @@
       retrace(silent) {
         const st = store.state;
         if (!st.level) return;
-        st.optics = CC.Optics.traceLevel(st.level, st.pieces, st.sockets);
+        st.optics = CC.Optics.traceLevel(st.level, st.pieces);
 
         const lit = st.optics.litBeacons;
         const pearls = st.optics.hitPearls;
