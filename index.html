@@ -279,14 +279,16 @@
           </div>
         </div>
         <div class="shortcut-strip">
-          <span><kbd>Click</kbd> Rotate +45°</span>
-          <span><kbd>Right-click</kbd> / <kbd>Q</kbd> -45°</span>
+          <span><kbd>Click</kbd> / <kbd>Scroll</kbd> Tilt mirror</span>
+          <span><kbd>Right-click</kbd> / <kbd>Q</kbd> &amp; <kbd>E</kbd> ±45°</span>
+          <span><kbd>Tab</kbd> / <kbd>Arrows</kbd> / <kbd>1–9</kbd> Switch node</span>
           <span><kbd>Drag</kbd> Move piece</span>
-          <span><kbd>Z</kbd> Undo</span>
+          <span><kbd>Delete</kbd> Reclaim</span>
+          <span><kbd>Z</kbd> / <kbd>Y</kbd> Undo / Redo</span>
           <span><kbd>H</kbd> Hint</span>
-          <span><kbd>R</kbd> Reset</span>
+          <span><kbd>R</kbd> Restart</span>
           <span><kbd>M</kbd> Mute</span>
-          <span><kbd>Esc</kbd> Pause</span>
+          <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause</span>
         </div>
       </div>
     </section>
@@ -362,7 +364,8 @@
             <input id="opt-guides" type="checkbox" checked />
           </label>
         </div>
-        <div class="danger-zone">
+        <div class="danger-zone stack-actions">
+          <button id="btn-fullscreen" class="btn btn-secondary" type="button">Toggle Fullscreen</button>
           <button id="btn-reset-progress" class="btn btn-danger-ghost" type="button">Reset Saved Progress</button>
         </div>
       </div>

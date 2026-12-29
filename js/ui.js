@@ -488,6 +488,22 @@
         game.onSettingsChanged();
       });
 
+      el("btn-fullscreen").addEventListener("click", () => {
+        try {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {
+              showToast("Fullscreen unavailable in this browser view");
+            });
+          } else if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          } else {
+            showToast("Fullscreen unavailable in this browser view");
+          }
+        } catch (_) {
+          showToast("Fullscreen unavailable in this browser view");
+        }
+      });
+
       let resetArmed = false;
       let resetTimer = null;
       const resetBtn = el("btn-reset-progress");

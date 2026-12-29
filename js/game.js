@@ -728,6 +728,7 @@
     ui.syncScreen();
 
     root.addEventListener("resize", () => renderer.resize());
+    document.addEventListener("fullscreenchange", () => renderer.resize());
 
     function frame(now) {
       if (!lastTime) lastTime = now;
