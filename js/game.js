@@ -121,7 +121,11 @@
         if (next < 1) allCharged = false;
       });
 
-      if (allCharged) {
+      const totalSpores = (st.level.spores || []).length;
+      const purifiedCount = optics.purifiedSpores ? optics.purifiedSpores.size : 0;
+      const allSporesClear = purifiedCount >= totalSpores;
+
+      if (allCharged && allSporesClear) {
         st.winTimer += dt;
         if (st.winTimer >= WIN_DELAY) {
           completeCurrentLevel();
@@ -138,7 +142,8 @@
 
       const bonusTotal = (st.level.pearls || []).length;
       const bonusHit = st.optics && st.optics.hitPearls ? st.optics.hitPearls.size : 0;
-      const result = store.recordCompletion(st.level, st.moves, bonusHit, bonusTotal);
+      const purifiedCount = st.optics && st.optics.purifiedSpores ? st.optics.purifiedSpores.size : 0;
+      const result = store.recordCompletion(st.level, st.moves, bonusHit, bonusTotal, purifiedCount);
 
       audio.playWin();
       (st.level.beacons || []).forEach((b) => {

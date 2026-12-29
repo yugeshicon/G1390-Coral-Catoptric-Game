@@ -1135,6 +1135,163 @@
       }
     }
 
+    function drawRelays(relays, optics, time) {
+      const cs = layout.cellSize;
+      (relays || []).forEach((rel) => {
+        const c = cellCenter(rel.x, rel.y);
+        const lit = optics && optics.hitRelays && optics.hitRelays.has(rel.id);
+        const r = cs * 0.3;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+
+        // Energy aura
+        const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, r * (lit ? 1.8 : 1.2));
+        aura.addColorStop(0, lit ? "rgba(130, 252, 232, 0.72)" : "rgba(110, 210, 224, 0.22)");
+        aura.addColorStop(1, "rgba(110, 210, 224, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rotating hex amplifier ring
+        ctx.save();
+        ctx.rotate(time * (lit ? 1.3 : 0.28));
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = lit ? "rgba(128, 250, 228, 0.34)" : "rgba(12, 48, 62, 0.78)";
+        ctx.fill();
+        ctx.strokeStyle = lit ? "#e8fff9" : "#62e2d4";
+        ctx.lineWidth = lit ? 2.4 : 1.8;
+        ctx.stroke();
+        ctx.restore();
+
+        // Core boost lightning diamond
+        drawShapeIcon(0, 0, r * 0.42, "star", lit ? "#ffffff" : "#80f0e0");
+        ctx.restore();
+      });
+    }
+
+    function drawSpores(spores, optics, time) {
+      const cs = layout.cellSize;
+      (spores || []).forEach((sp) => {
+        const c = cellCenter(sp.x, sp.y);
+        const purified = optics && optics.purifiedSpores && optics.purifiedSpores.has(sp.id);
+        const col = sp.color && sp.color !== "any" ? COLORS[sp.color] : null;
+        const r = cs * 0.34;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+
+        if (purified) {
+          // Purified blooming coral halo (light now flows freely!)
+          const pg = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.45);
+          pg.addColorStop(0, "rgba(255, 226, 178, 0.45)");
+          pg.addColorStop(1, "rgba(120, 240, 220, 0)");
+          ctx.fillStyle = pg;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = col ? col.mid : "rgba(142, 248, 228, 0.72)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          // Dark thorny abyssal blight urchin
+          const pulse = 0.94 + Math.sin(time * 3.6 + sp.x * 1.5) * 0.06;
+          ctx.save();
+          ctx.rotate(-time * 0.45);
+          ctx.fillStyle = "#1a1130";
+          ctx.strokeStyle = col ? col.mid : "#b26bff";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < 16; i++) {
+            const rad = (i % 2 === 0 ? r * 1.05 : r * 0.62) * pulse;
+            const a = (i * Math.PI) / 8;
+            const px = Math.cos(a) * rad;
+            const py = Math.sin(a) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // Required purifying color glyph inside
+          drawShapeIcon(0, 0, r * 0.3, col ? col.shape : "circle", col ? col.mid : "#d8a8ff");
+        }
+        ctx.restore();
+      });
+    }
+
+    function drawValves(valves, optics, time) {
+      const cs = layout.cellSize;
+      (valves || []).forEach((v) => {
+        const c = cellCenter(v.x, v.y);
+        const lit = optics && optics.valveEnergized && optics.valveEnergized.has(v.x + "," + v.y);
+        const r = cs * 0.34;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(DIRS[v.dir].angle);
+
+        // Arch body
+        ctx.beginPath();
+        ctx.arc(0, 0, r, -Math.PI * 0.52, Math.PI * 0.52);
+        ctx.strokeStyle = lit ? "#fff6d8" : "rgba(148, 224, 232, 0.72)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Back flat blocker bar
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.45, -r * 0.62);
+        ctx.lineTo(-r * 0.45, r * 0.62);
+        ctx.strokeStyle = "rgba(255, 130, 148, 0.72)";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        // Animated forward chevron arrow
+        const slide = Math.sin(time * 4.5) * (r * 0.08);
+        ctx.strokeStyle = lit ? "#fffef4" : "#80f0f8";
+        ctx.lineWidth = 2.6;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.1 + slide, -r * 0.34);
+        ctx.lineTo(r * 0.34 + slide, 0);
+        ctx.lineTo(-r * 0.1 + slide, r * 0.34);
+        ctx.stroke();
+
+        ctx.restore();
+      });
+    }
+
+    function drawCoordinates(level) {
+      const { originX, originY, cellSize, cols, rows } = layout;
+      ctx.save();
+      ctx.fillStyle = "rgba(170, 226, 236, 0.42)";
+      ctx.font = `600 ${Math.max(10, Math.round(cellSize * 0.16))}px ${UI_FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let c = 0; c < cols; c++) {
+        ctx.fillText(String.fromCharCode(65 + c), originX + (c + 0.5) * cellSize, originY - Math.max(10, cellSize * 0.14));
+      }
+      ctx.textAlign = "right";
+      for (let r = 0; r < rows; r++) {
+        ctx.fillText(String(r + 1), originX - Math.max(10, cellSize * 0.14), originY + (r + 0.5) * cellSize);
+      }
+      ctx.restore();
+    }
+
     function drawGhostPreview(state, time) {
       const gp = state.ghostPreview;
       if (!gp || !gp.optics || !gp.optics.segments) return;
@@ -1248,11 +1405,17 @@
       if (isDemo) ctx.globalAlpha = 0.72;
 
       drawBoardFrame(activeLevel, state, time, isDemo);
+      if (!isDemo && state.save && state.save.settings && state.save.settings.showCoords) {
+        drawCoordinates(activeLevel);
+      }
       drawWalls(activeLevel.walls, activeOptics);
       drawPortals(activeLevel.portals, activeOptics, reduced ? 0 : time);
       drawSwitches(activeLevel.switches, activeOptics, reduced ? 0 : time);
       drawGates(activeLevel.gates, activeOptics, reduced ? 0 : time);
+      drawValves(activeLevel.valves, activeOptics, reduced ? 0 : time);
       drawFilters(activeLevel.filters, activeOptics);
+      drawRelays(activeLevel.relays, activeOptics, reduced ? 0 : time);
+      drawSpores(activeLevel.spores, activeOptics, reduced ? 0 : time);
       drawPearls(activeLevel.pearls, activeOptics, reduced ? 0 : time);
       drawBeams(activeOptics, time, reduced, state.save && state.save.settings);
       drawEmitters(activeLevel.emitters, reduced ? 0 : time);
