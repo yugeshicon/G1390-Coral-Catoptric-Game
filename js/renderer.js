@@ -1295,7 +1295,7 @@
 
     /* ---------------------- Interactive Pieces ---------------------- */
 
-    function drawPiece(piece, x, y, visualOrient, state, time, isDemo, isGhost) {
+    function drawPiece(piece, x, y, visualOrient, state, time, isDemo, isGhost, nodeNum) {
       const cs = layout.cellSize;
       const r = cs * 0.36;
       const angle = visualOrient * (Math.PI * 0.25);
@@ -1362,42 +1362,62 @@
       ctx.rotate(angle);
 
       if (piece.type === "mirror") {
-        // Nacre Mirror — dual-sided gleaming reflective blade
-        const half = r * 1.0;
-        const thick = Math.max(7, cs * 0.12);
+        // Sculpted dual-faced parabolic solar reflector dish
+        const half = r * 1.02;
+        const thick = Math.max(7, cs * 0.13);
+        const curve = thick * 1.15;
 
         if (energized) {
-          ctx.shadowColor = "rgba(255, 236, 178, 0.68)";
-          ctx.shadowBlur = 12;
+          ctx.shadowColor = "rgba(255, 226, 138, 0.78)";
+          ctx.shadowBlur = 14;
         }
 
-        // Sculpted housing
-        roundRectPath(-half, -thick * 0.5, half * 2, thick, thick * 0.45);
-        const mg = ctx.createLinearGradient(0, -thick * 0.5, 0, thick * 0.5);
-        mg.addColorStop(0, "#eefcff");
-        mg.addColorStop(0.28, "#7adbe6");
-        mg.addColorStop(0.5, "#1d3d4a");
-        mg.addColorStop(0.72, "#7adbe6");
-        mg.addColorStop(1, "#eefcff");
+        // Curved parabolic outer brass shell (concave reflective wings on both faces)
+        ctx.beginPath();
+        ctx.moveTo(-half, -thick * 0.72);
+        ctx.quadraticCurveTo(0, -thick * 0.15 + curve * 0.25, half, -thick * 0.72);
+        ctx.lineTo(half, thick * 0.72);
+        ctx.quadraticCurveTo(0, thick * 0.15 - curve * 0.25, -half, thick * 0.72);
+        ctx.closePath();
+
+        const mg = ctx.createLinearGradient(0, -thick * 0.8, 0, thick * 0.8);
+        mg.addColorStop(0, "#f2ffff");
+        mg.addColorStop(0.24, "#6be4f2");
+        mg.addColorStop(0.5, "#193a4d");
+        mg.addColorStop(0.76, "#6be4f2");
+        mg.addColorStop(1, "#f2ffff");
         ctx.fillStyle = mg;
         ctx.fill();
         ctx.shadowBlur = 0;
 
-        ctx.strokeStyle = piece.rotatable ? "#fff7da" : "#96adb4";
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = piece.rotatable ? "#ffe7a0" : "#8fa9b2";
+        ctx.lineWidth = 1.6;
         ctx.stroke();
 
-        // End caps
-        ctx.fillStyle = piece.rotatable ? "#ffe08a" : "#7e9299";
+        // Twin inner parabolic mirror shine arcs
+        ctx.strokeStyle = energized ? "#ffffff" : "rgba(232, 252, 255, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.arc(-half + 1, 0, thick * 0.46, 0, Math.PI * 2);
-        ctx.arc(half - 1, 0, thick * 0.46, 0, Math.PI * 2);
+        ctx.moveTo(-half * 0.86, -thick * 0.56);
+        ctx.quadraticCurveTo(0, -thick * 0.05, half * 0.86, -thick * 0.56);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-half * 0.86, thick * 0.56);
+        ctx.quadraticCurveTo(0, thick * 0.05, half * 0.86, thick * 0.56);
+        ctx.stroke();
+
+        // Golden brass end pivots
+        ctx.fillStyle = piece.rotatable ? "#ffde82" : "#7e9299";
+        ctx.beginPath();
+        ctx.arc(-half, 0, thick * 0.44, 0, Math.PI * 2);
+        ctx.arc(half, 0, thick * 0.44, 0, Math.PI * 2);
         ctx.fill();
 
-        // Specular center gem
-        ctx.fillStyle = "#fffdf2";
+        // Glowing central focal prism gem
+        ctx.fillStyle = energized ? "#fffef4" : "#d8f8ff";
         ctx.beginPath();
-        ctx.arc(0, 0, thick * 0.28, 0, Math.PI * 2);
+        ctx.arc(0, 0, thick * 0.32, 0, Math.PI * 2);
         ctx.fill();
       } else if (piece.type === "splitter") {
         // Prismatic Half-Silvered Pearl Splitter
@@ -1437,6 +1457,26 @@
       }
 
       ctx.restore();
+
+      // Subtle numeric Node badge for quick keyboard switching (1–9)
+      if (!isDemo && !isGhost && nodeNum > 0 && piece.rotatable) {
+        const bx = x + r * 0.92;
+        const by = y - r * 0.92;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(bx, by, Math.max(8, cs * 0.12), 0, Math.PI * 2);
+        ctx.fillStyle = isSelected ? "#ffe28a" : "rgba(6, 36, 56, 0.88)";
+        ctx.fill();
+        ctx.strokeStyle = isSelected ? "#fff8dc" : "rgba(110, 232, 246, 0.55)";
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        ctx.fillStyle = isSelected ? "#102838" : "#d8f6ff";
+        ctx.font = `700 ${Math.max(9, Math.round(cs * 0.14))}px ${UI_FONT}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(nodeNum), bx, by + 0.5);
+        ctx.restore();
+      }
 
       // Hint pulse ring
       if (!isDemo && state.hint && state.hint.pieceId === piece.id && !isGhost) {
@@ -1745,14 +1785,16 @@
         drawHintGhost(state, time);
       }
 
-      // Draw interactive pieces
+      // Draw interactive pieces with 1-based node badges
       const dragActive = !isDemo && state.drag && state.drag.active;
+      let nodeCounter = 0;
       activePieces.forEach((p) => {
+        const nNum = (p.rotatable || p.movable) ? ++nodeCounter : 0;
         if (dragActive && state.drag.pieceId === p.id) return;
         const vPos = !isDemo && state.visualPos[p.id] ? state.visualPos[p.id] : { x: p.x, y: p.y };
         const vAng = !isDemo && state.visualAngles[p.id] !== undefined ? state.visualAngles[p.id] : p.orient;
         const pt = cellCenter(vPos.x, vPos.y);
-        drawPiece(p, pt.x, pt.y, vAng, state, time, isDemo, false);
+        drawPiece(p, pt.x, pt.y, vAng, state, time, isDemo, false, nNum);
       });
 
       // Draw dragged piece floating under pointer

@@ -12,7 +12,7 @@
       "name": "First Caustic",
       "zone": "shallows",
       "grid": "7x5",
-      "par": 2,
+      "par": 3,
       "beacons": 1,
       "pearls": 1,
       "relays": 0,

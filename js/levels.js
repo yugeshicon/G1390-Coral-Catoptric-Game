@@ -45,29 +45,33 @@
   };
 
   CC.LEVELS = [
-    /* 1. First Caustic — 1 mirror, instant clarity */
+    /* 1. First Caustic — two parabolic reflector nodes guiding sunlight */
     {
       id: "first-caustic",
       name: "First Caustic",
-      tip: "Click the nacre mirror to bend sunlight into the beacon.",
+      tip: "Tilt reflector nodes 1 & 2 to bounce sunlight into the solar receiver.",
       cols: 7,
       rows: 5,
-      par: 2,
+      par: 3,
       emitters: [{ id: "e1", x: 0, y: 3, dir: 0, color: "sun" }],
-      beacons: [{ id: "b1", x: 3, y: 0, color: "sun" }],
+      beacons: [{ id: "b1", x: 6, y: 1, color: "sun" }],
       walls: [
-        { x: 5, y: 3 }, { x: 5, y: 2 }, { x: 1, y: 1 }
+        { x: 4, y: 3 }, { x: 5, y: 3 }, { x: 0, y: 1 }
       ],
       filters: [],
       portals: [],
       switches: [],
       gates: [],
-      pearls: [{ id: "p1", x: 3, y: 1 }],
+      pearls: [{ id: "p1", x: 4, y: 1 }],
       sockets: [],
       pieces: [
-        { id: "m1", type: "mirror", x: 3, y: 3, orient: 1, rotatable: true, movable: false }
+        { id: "m1", type: "mirror", x: 2, y: 3, orient: 1, rotatable: true, movable: false },
+        { id: "m2", type: "mirror", x: 2, y: 1, orient: 2, rotatable: true, movable: false }
       ],
-      solution: [{ id: "m1", x: 3, y: 3, orient: 3 }]
+      solution: [
+        { id: "m1", x: 2, y: 3, orient: 3 },
+        { id: "m2", x: 2, y: 1, orient: 3 }
+      ]
     },
 
     /* 2. Twin Reflections — 2 mirrors weaving around brain coral */
