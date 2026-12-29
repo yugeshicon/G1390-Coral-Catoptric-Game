@@ -5,7 +5,7 @@
   "use strict";
 
   const CC = (root.CoralCatoptric = root.CoralCatoptric || {});
-  const { DIRS, COLORS, PORTAL_COLORS, GATE_COLORS } = CC.CONFIG;
+  const { DIRS, COLORS, PORTAL_COLORS, GATE_COLORS, ZONES, getZoneForLevel } = CC.CONFIG;
   const UI_FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
 
   function createRenderer(canvas) {
@@ -133,23 +133,24 @@
 
     /* ---------------------- Ocean Backdrop ---------------------- */
 
-    function drawBackground(time, reduced) {
+    function drawBackground(time, reduced, zone) {
       const t = reduced ? 0 : time;
+      const z = zone || ZONES.shallows;
 
-      // Pelagic depth gradient
+      // Pelagic depth gradient tuned to current ocean zone
       const grad = ctx.createLinearGradient(0, 0, 0, height);
-      grad.addColorStop(0, "#126d80");
-      grad.addColorStop(0.28, "#0a4558");
-      grad.addColorStop(0.68, "#052635");
-      grad.addColorStop(1, "#03131c");
+      grad.addColorStop(0, z.top);
+      grad.addColorStop(0.28, z.mid);
+      grad.addColorStop(0.68, z.low);
+      grad.addColorStop(1, z.deep);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
 
-      // Sun zenith bloom
+      // Sun/surface zenith bloom
       const sunGrad = ctx.createRadialGradient(width * 0.5, -height * 0.1, 10, width * 0.5, height * 0.08, width * 0.72);
-      sunGrad.addColorStop(0, "rgba(255, 242, 198, 0.28)");
-      sunGrad.addColorStop(0.4, "rgba(86, 224, 232, 0.11)");
-      sunGrad.addColorStop(1, "rgba(86, 224, 232, 0)");
+      sunGrad.addColorStop(0, `rgba(${z.sunRgba}, ${z.id === "abyss" ? 0.18 : 0.28})`);
+      sunGrad.addColorStop(0.4, `rgba(${z.rayRgba}, 0.1)`);
+      sunGrad.addColorStop(1, `rgba(${z.rayRgba}, 0)`);
       ctx.fillStyle = sunGrad;
       ctx.fillRect(0, 0, width, height);
 
@@ -164,9 +165,9 @@
         const wBot = s.w * width * 2.2;
         const shift = s.tilt * height;
         const rayGrad = ctx.createLinearGradient(topX, 0, topX + shift, height * 0.85);
-        rayGrad.addColorStop(0, `rgba(195, 248, 240, ${s.alpha * pulse})`);
-        rayGrad.addColorStop(0.55, `rgba(92, 215, 222, ${s.alpha * pulse * 0.45})`);
-        rayGrad.addColorStop(1, "rgba(92, 215, 222, 0)");
+        rayGrad.addColorStop(0, `rgba(${z.rayRgba}, ${s.alpha * pulse})`);
+        rayGrad.addColorStop(0.55, `rgba(${z.rayRgba}, ${s.alpha * pulse * 0.4})`);
+        rayGrad.addColorStop(1, `rgba(${z.rayRgba}, 0)`);
         ctx.fillStyle = rayGrad;
         ctx.beginPath();
         ctx.moveTo(topX - wTop * 0.5, 0);
@@ -179,7 +180,7 @@
       ctx.restore();
 
       // Background reef silhouettes
-      drawReefSilhouettes(t);
+      drawReefSilhouettes(t, z);
 
       // Animated underwater caustic shimmer ribbons
       drawCausticRibbons(t);
@@ -266,9 +267,9 @@
       ctx.restore();
     }
 
-    function drawReefSilhouettes(t) {
+    function drawReefSilhouettes(t, z) {
       ctx.save();
-      ctx.fillStyle = "rgba(3, 21, 30, 0.72)";
+      ctx.fillStyle = z && z.id === "abyss" ? "rgba(6, 8, 26, 0.8)" : "rgba(3, 21, 30, 0.72)";
       ctx.beginPath();
       ctx.moveTo(0, height);
       ctx.lineTo(0, height * 0.82);
@@ -287,7 +288,7 @@
         const baseY = height;
         const h = height * (0.24 + (i % 2) * 0.12);
         const sway = Math.sin(t * 0.8 + i * 1.6) * 20;
-        ctx.strokeStyle = i % 2 === 0 ? "rgba(10, 62, 72, 0.55)" : "rgba(16, 78, 84, 0.45)";
+        ctx.strokeStyle = i % 2 === 0 ? (z ? z.kelpA : "rgba(10, 62, 72, 0.55)") : (z ? z.kelpB : "rgba(16, 78, 84, 0.45)");
         ctx.lineWidth = 10;
         ctx.lineCap = "round";
         ctx.beginPath();
@@ -1151,9 +1152,10 @@
 
     function render(state, time) {
       const reduced = !!(state.save && state.save.settings && state.save.settings.reducedMotion);
-      drawBackground(time, reduced);
-
       const isDemo = state.screen === "title";
+      const zone = isDemo ? ZONES.lagoon : (state.screen === "endless" ? ZONES.abyss : getZoneForLevel(state.levelIndex, state.level));
+      drawBackground(time, reduced, zone);
+
       const activeLevel = isDemo ? CC.TITLE_DEMO : state.level;
       if (!activeLevel) return;
 
