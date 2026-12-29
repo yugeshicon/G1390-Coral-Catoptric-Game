@@ -325,6 +325,21 @@
         ui.syncScreen();
         ui.syncHUD();
         ui.announce(`Chamber ${safeIdx + 1}: ${lvl.name}`);
+
+        // First-time mechanic toast
+        const seen = new Set(store.state.save.seenMechanics || []);
+        const announceOnce = (key, msg) => {
+          if (!seen.has(key)) {
+            seen.add(key);
+            store.state.save.seenMechanics = Array.from(seen);
+            store.save();
+            ui.showToast(msg, 3600);
+          }
+        };
+        if ((lvl.relays || []).length > 0) announceOnce("relay", "New: Solar Relays recharge fading abyssal beams!");
+        else if ((lvl.spores || []).length > 0) announceOnce("spore", "New: Purify thorny Abyssal Spores with matching light!");
+        else if ((lvl.valves || []).length > 0) announceOnce("valve", "New: One-way Shell Valves pass light in the arrow direction only!");
+        else if (lvl.inventory) announceOnce("toolkit", "New: Deploy optics from the Toolkit dock onto any open tile!");
       },
 
       returnToTitle() {
@@ -592,26 +607,55 @@
         let target = null;
         for (const sol of solution) {
           const cur = st.pieces.find((p) => p.id === sol.id);
-          if (!cur) continue;
-          if (cur.x !== sol.x || cur.y !== sol.y || cur.orient !== sol.orient) {
-            target = { cur, sol };
-            break;
+          if (cur) {
+            if (cur.x !== sol.x || cur.y !== sol.y || cur.orient !== sol.orient) {
+              target = { kind: "existing", cur, sol };
+              break;
+            }
+          } else {
+            // Inventory-deployed solution slot: check if player already placed matching type at target
+            const atTarget = st.pieces.find((p) => p.x === sol.x && p.y === sol.y);
+            if (!atTarget) {
+              target = { kind: "stock", sol };
+              break;
+            } else if (atTarget.type === (sol.type || "mirror") && atTarget.orient !== sol.orient) {
+              target = { kind: "existing", cur: atTarget, sol };
+              break;
+            }
           }
         }
 
         if (!target) {
-          ui.showToast("Everything is aligned — hold steady!");
+          ui.showToast("Everything is aligned — or reclaim a misplaced toolkit piece!");
+          return;
+        }
+
+        audio.playHint();
+        if (target.kind === "stock") {
+          const stType = target.sol.type || "mirror";
+          if (st.inventory && (st.inventory[stType] || 0) > 0) {
+            st.selectedStockType = stType;
+          }
+          st.hint = {
+            pieceId: null,
+            isStockPlacement: true,
+            stockType: stType,
+            targetX: target.sol.x,
+            targetY: target.sol.y,
+            targetOrient: target.sol.orient
+          };
+          ui.syncHUD();
+          ui.showToast(`Place a ${stType} from Toolkit onto the gold ring`, 3400);
           return;
         }
 
         st.selectedPieceId = target.cur.id;
         st.hint = {
-          pieceId: target.sol.id,
+          pieceId: target.cur.id,
           targetX: target.sol.x,
           targetY: target.sol.y,
           targetOrient: target.sol.orient
         };
-        audio.playHint();
         ui.syncHUD();
         if (target.cur.x !== target.sol.x || target.cur.y !== target.sol.y) {
           ui.showToast("Move the highlighted pearl piece to the gold socket", 3200);

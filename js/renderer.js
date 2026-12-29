@@ -1328,8 +1328,8 @@
     function drawHintGhost(state, time) {
       const hint = state.hint;
       if (!hint) return;
-      const p = state.pieces.find((item) => item.id === hint.pieceId);
-      if (!p) return;
+      const p = hint.pieceId ? state.pieces.find((item) => item.id === hint.pieceId) : null;
+      if (!hint.isStockPlacement && !p) return;
       const target = cellCenter(hint.targetX, hint.targetY);
       const cs = layout.cellSize;
       const pulse = 0.35 + Math.sin(time * 5.2) * 0.25;
@@ -1337,8 +1337,8 @@
       ctx.save();
       ctx.translate(target.x, target.y);
 
-      // Highlight target socket if piece needs to move
-      if (hint.targetX !== p.x || hint.targetY !== p.y) {
+      // Highlight target socket if piece needs to move or be placed from Toolkit
+      if (hint.isStockPlacement || (p && (hint.targetX !== p.x || hint.targetY !== p.y))) {
         ctx.beginPath();
         ctx.arc(0, 0, cs * 0.42, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(255, 226, 128, ${0.5 + pulse * 0.45})`;

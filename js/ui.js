@@ -261,12 +261,15 @@
       pearls.forEach((p, idx) => p.classList.toggle("is-earned", idx < result.earned));
 
       const note = el("complete-note");
+      const scoreTag = result.score ? ` Score: ${result.score} pts.` : "";
       if (result.earned === 3) {
-        note.textContent = "Radiant mastery — every bonus pearl collected within par.";
+        note.textContent = `Radiant mastery — all 3 pearls within par!${scoreTag}`;
       } else if (!result.allBonus && (lvl.pearls || []).length > 0) {
-        note.textContent = "Sweep sunlight through every golden pearl to claim all three.";
+        note.textContent = `Sweep light through every golden pearl to claim all three.${scoreTag}`;
+      } else if (st.moves - lvl.par === 1 || st.moves - lvl.par === 2) {
+        note.textContent = `Par Coach: just ${st.moves - lvl.par} move${st.moves - lvl.par === 1 ? "" : "s"} over par (${lvl.par}) — try right-clicking for CCW rotation!${scoreTag}`;
       } else {
-        note.textContent = `Match or beat par (${lvl.par} moves) for a full triad of pearls.`;
+        note.textContent = `Match or beat par (${lvl.par} moves) for a full triad of pearls.${scoreTag}`;
       }
 
       const isLast = st.levelIndex >= CC.LEVELS.length - 1;
