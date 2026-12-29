@@ -172,6 +172,10 @@
         st.level = lvl;
         st.pieces = store.clonePieces(lvl.pieces);
         st.sockets = (lvl.sockets || []).map((s) => ({ ...s }));
+        st.inventory = store.cloneInventory(lvl.inventory);
+        st.selectedStockType = null;
+        st.nextStockSeq = 1;
+        st.ghostPreview = null;
         st.visualAngles = {};
         st.visualPos = {};
         st.pieces.forEach((p) => {
@@ -283,10 +287,16 @@
       undo() {
         const st = store.state;
         if (st.undoStack.length === 0 || st.levelWon) return;
-        st.redoStack.push({ pieces: store.clonePieces(st.pieces), moves: st.moves });
+        st.redoStack.push({
+          pieces: store.clonePieces(st.pieces),
+          inventory: store.cloneInventory(st.inventory),
+          moves: st.moves
+        });
         const prev = st.undoStack.pop();
         st.pieces = prev.pieces;
+        if (prev.inventory) st.inventory = prev.inventory;
         st.moves = prev.moves;
+        st.selectedStockType = null;
         st.hint = null;
         this.retrace(false);
         audio.playClick();
@@ -296,14 +306,99 @@
       redo() {
         const st = store.state;
         if (st.redoStack.length === 0 || st.levelWon) return;
-        st.undoStack.push({ pieces: store.clonePieces(st.pieces), moves: st.moves });
+        st.undoStack.push({
+          pieces: store.clonePieces(st.pieces),
+          inventory: store.cloneInventory(st.inventory),
+          moves: st.moves
+        });
         const next = st.redoStack.pop();
         st.pieces = next.pieces;
+        if (next.inventory) st.inventory = next.inventory;
         st.moves = next.moves;
+        st.selectedStockType = null;
         st.hint = null;
         this.retrace(false);
         audio.playClick();
         ui.syncHUD();
+      },
+
+      isCellOccupied(x, y) {
+        const st = store.state;
+        const lvl = st.level;
+        if (!lvl) return true;
+        const hit = (arr) => (arr || []).some((it) => it.x === x && it.y === y);
+        return hit(lvl.walls) || hit(lvl.emitters) || hit(lvl.beacons) || hit(lvl.filters) ||
+          hit(lvl.portals) || hit(lvl.gates) || hit(lvl.switches) || hit(lvl.relays) ||
+          hit(lvl.spores) || hit(lvl.valves) || hit(st.pieces);
+      },
+
+      selectStock(type) {
+        const st = store.state;
+        if (!st.inventory || (st.inventory[type] || 0) <= 0) {
+          st.selectedStockType = null;
+          ui.syncHUD();
+          return;
+        }
+        st.selectedStockType = st.selectedStockType === type ? null : type;
+        st.selectedPieceId = null;
+        audio.playClick();
+        if (st.selectedStockType) {
+          ui.showToast(`Click an empty tile to place ${type}`);
+        }
+        ui.syncHUD();
+      },
+
+      placeStockPiece(type, x, y) {
+        const st = store.state;
+        if (st.levelWon || !st.inventory || (st.inventory[type] || 0) <= 0) return false;
+        if (this.isCellOccupied(x, y)) {
+          audio.playError();
+          ui.showToast("Choose an open tile");
+          return false;
+        }
+        store.pushUndoSnapshot();
+        const id = `stk_${type}_${st.nextStockSeq++}`;
+        const piece = {
+          id,
+          type,
+          x,
+          y,
+          orient: 3, // Start at '/' for instant helpful bend
+          rotatable: true,
+          movable: true,
+          fromStock: true
+        };
+        st.pieces.push(piece);
+        st.visualAngles[id] = piece.orient;
+        st.visualPos[id] = { x, y };
+        st.inventory[type]--;
+        st.selectedPieceId = id;
+        if (st.inventory[type] <= 0) st.selectedStockType = null;
+        st.moves++;
+        st.hint = null;
+        this.retrace(false);
+        audio.playMove();
+        spawnRipple(x, y, "255, 226, 148", 0.95);
+        ui.syncHUD();
+        return true;
+      },
+
+      reclaimSelected() {
+        const st = store.state;
+        const idx = st.pieces.findIndex((p) => p.id === st.selectedPieceId && p.fromStock);
+        if (idx === -1 || st.levelWon) return false;
+        const p = st.pieces[idx];
+        store.pushUndoSnapshot();
+        st.pieces.splice(idx, 1);
+        st.inventory[p.type] = (st.inventory[p.type] || 0) + 1;
+        st.selectedPieceId = null;
+        st.hint = null;
+        this.retrace(false);
+        audio.playClick();
+        spawnRipple(p.x, p.y, "130, 236, 244", 0.85);
+        ui.showToast(`Returned ${p.type} to toolkit`);
+        ui.syncHUD();
+        return true;
       },
 
       rotateSelected(delta) {

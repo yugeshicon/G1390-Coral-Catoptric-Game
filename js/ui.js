@@ -143,6 +143,26 @@
       const sel = st.pieces.find((p) => p.id === st.selectedPieceId && p.rotatable);
       el("btn-rotate-ccw").hidden = !sel;
       el("btn-rotate-cw").hidden = !sel;
+
+      // Strategic toolkit dock
+      const dock = el("inventory-dock");
+      const hasInv = (lvl.inventory && ((lvl.inventory.mirror || 0) > 0 || (lvl.inventory.splitter || 0) > 0)) ||
+        st.pieces.some((p) => p.fromStock);
+      if (dock) {
+        dock.hidden = !hasInv;
+        const mc = st.inventory ? (st.inventory.mirror || 0) : 0;
+        const sc = st.inventory ? (st.inventory.splitter || 0) : 0;
+        el("stock-mirror-count").textContent = String(mc);
+        el("stock-splitter-count").textContent = String(sc);
+        const bm = el("btn-stock-mirror");
+        const bs = el("btn-stock-splitter");
+        bm.disabled = mc <= 0;
+        bs.disabled = sc <= 0;
+        bm.classList.toggle("is-armed", st.selectedStockType === "mirror");
+        bs.classList.toggle("is-armed", st.selectedStockType === "splitter");
+        const canReclaim = !!st.pieces.find((p) => p.id === st.selectedPieceId && p.fromStock);
+        el("btn-reclaim").hidden = !canReclaim;
+      }
     }
 
     function showCompleteModal(result) {
@@ -197,6 +217,9 @@
       el("btn-redo").addEventListener("click", () => game.redo());
       el("btn-rotate-ccw").addEventListener("click", () => game.rotateSelected(-1));
       el("btn-rotate-cw").addEventListener("click", () => game.rotateSelected(1));
+      el("btn-stock-mirror").addEventListener("click", () => game.selectStock("mirror"));
+      el("btn-stock-splitter").addEventListener("click", () => game.selectStock("splitter"));
+      el("btn-reclaim").addEventListener("click", () => game.reclaimSelected());
       el("btn-hint").addEventListener("click", () => game.showHint());
       el("btn-reset").addEventListener("click", () => game.resetLevel());
 

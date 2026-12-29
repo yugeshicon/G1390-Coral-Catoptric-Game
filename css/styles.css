@@ -457,6 +457,79 @@ button:disabled {
   padding: 10px 16px 14px;
 }
 
+.inventory-dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(6, 30, 44, 0.84);
+  border: 1px solid rgba(255, 224, 148, 0.34);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(12px);
+}
+
+.inventory-dock[hidden] { display: none !important; }
+
+.dock-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-sun);
+  padding: 0 4px 0 6px;
+}
+
+.stock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(18, 68, 86, 0.68);
+  border: 1px solid rgba(154, 232, 238, 0.22);
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.stock-chip strong {
+  color: var(--accent-sun);
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-chip:hover:not(:disabled) {
+  background: rgba(28, 92, 114, 0.88);
+  border-color: rgba(255, 224, 148, 0.52);
+}
+
+.stock-chip.is-armed {
+  background: rgba(255, 224, 148, 0.22);
+  border-color: var(--accent-sun);
+  box-shadow: 0 0 14px rgba(255, 224, 148, 0.35);
+}
+
+.stock-icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+}
+
+.stock-mirror {
+  height: 4px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #7be2eb, #fff7d8, #7be2eb);
+  transform: rotate(-35deg);
+}
+
+.stock-splitter {
+  border: 2px solid #9df2fa;
+  transform: rotate(45deg);
+  width: 11px;
+  height: 11px;
+  background: rgba(120, 235, 248, 0.25);
+}
+
 .tool-bar {
   display: flex;
   align-items: center;

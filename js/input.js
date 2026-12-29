@@ -77,6 +77,10 @@
 
       const piece = findPieceAt(cell);
       if (!piece) {
+        if (st.selectedStockType && cell && e.button === 0) {
+          game.placeStockPiece(st.selectedStockType, cell.x, cell.y);
+          return;
+        }
         st.selectedPieceId = null;
         ui.syncHUD();
         return;
@@ -210,6 +214,11 @@
       } else if (key === "h") {
         e.preventDefault();
         game.showHint();
+      } else if (key === "backspace" || key === "delete") {
+        if (st.selectedPieceId) {
+          e.preventDefault();
+          game.reclaimSelected();
+        }
       } else if (key === "tab" || key === "arrowright" || key === "arrowleft") {
         const list = st.pieces.filter((p) => p.rotatable || p.movable);
         if (list.length === 0) return;
