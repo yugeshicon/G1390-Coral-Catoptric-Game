@@ -25,10 +25,56 @@
 
     function isValidDropSocket(cell, pieceId) {
       if (!cell) return false;
+      const piece = store.state.pieces.find((p) => p.id === pieceId);
+      if (piece && piece.fromStock) {
+        return !game.isCellOccupied(cell.x, cell.y);
+      }
       const isSocket = (store.state.sockets || []).some((s) => s.x === cell.x && s.y === cell.y);
       if (!isSocket) return false;
       const occupied = store.state.pieces.some((p) => p.id !== pieceId && p.x === cell.x && p.y === cell.y);
       return !occupied;
+    }
+
+    function updateGhostPreview(cell) {
+      const st = store.state;
+      if (!st.level || st.paused || st.levelWon) {
+        st.ghostPreview = null;
+        return;
+      }
+      // Case 1: dragging an existing movable piece
+      if (st.drag && st.drag.active && st.drag.validCell) {
+        const tc = st.drag.validCell;
+        const temp = st.pieces.map((p) =>
+          p.id === st.drag.pieceId ? { ...p, x: tc.x, y: tc.y } : p
+        );
+        st.ghostPreview = {
+          gx: tc.x,
+          gy: tc.y,
+          optics: CC.Optics.traceLevel(st.level, temp, { maxSegments: 140 })
+        };
+        return;
+      }
+      // Case 2: hovering an empty tile with a stock piece armed
+      if (st.selectedStockType && cell && !game.isCellOccupied(cell.x, cell.y)) {
+        const temp = st.pieces.concat([{
+          id: "__preview__",
+          type: st.selectedStockType,
+          x: cell.x,
+          y: cell.y,
+          orient: 3,
+          rotatable: true,
+          movable: true
+        }]);
+        st.ghostPreview = {
+          gx: cell.x,
+          gy: cell.y,
+          type: st.selectedStockType,
+          orient: 3,
+          optics: CC.Optics.traceLevel(st.level, temp, { maxSegments: 140 })
+        };
+        return;
+      }
+      st.ghostPreview = null;
     }
 
     function updateCursor(cell) {
@@ -124,6 +170,7 @@
         }
       }
 
+      updateGhostPreview(cell);
       updateCursor(cell);
     }
 
@@ -132,6 +179,7 @@
       if (!st.drag || st.drag.pointerId !== e.pointerId) return;
       const drag = st.drag;
       st.drag = null;
+      st.ghostPreview = null;
 
       if (canvas.releasePointerCapture) {
         try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
@@ -164,6 +212,7 @@
 
     function onPointerCancel() {
       store.state.drag = null;
+      store.state.ghostPreview = null;
       canvas.style.cursor = "default";
     }
 
@@ -173,6 +222,7 @@
 
     function onPointerLeave() {
       store.state.hoverCell = null;
+      store.state.ghostPreview = null;
       if (!store.state.drag) canvas.style.cursor = "default";
     }
 

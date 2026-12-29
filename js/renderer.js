@@ -1135,6 +1135,39 @@
       }
     }
 
+    function drawGhostPreview(state, time) {
+      const gp = state.ghostPreview;
+      if (!gp || !gp.optics || !gp.optics.segments) return;
+      const cs = layout.cellSize;
+      ctx.save();
+      ctx.setLineDash([7, 7]);
+      ctx.lineDashOffset = -time * 38;
+      ctx.lineCap = "round";
+      for (const seg of gp.optics.segments) {
+        const a = cellCenter(seg.x1, seg.y1);
+        const b = cellCenter(seg.x2, seg.y2);
+        const col = COLORS[seg.color] || COLORS.sun;
+        ctx.strokeStyle = `rgba(${col.rgba}, 0.52)`;
+        ctx.lineWidth = Math.max(2, cs * 0.045);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      // Highlight target tile frame
+      const tc = cellCenter(gp.gx, gp.gy);
+      ctx.strokeStyle = "rgba(255, 226, 148, 0.72)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(tc.x, tc.y, cs * 0.4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      if (gp.type) {
+        drawPiece({ id: "__preview__", type: gp.type, x: gp.gx, y: gp.gy, orient: gp.orient || 3, rotatable: true, movable: true }, tc.x, tc.y, gp.orient || 3, state, time, false, true);
+      }
+    }
+
     function drawHintGhost(state, time) {
       const hint = state.hint;
       if (!hint) return;
@@ -1225,7 +1258,10 @@
       drawEmitters(activeLevel.emitters, reduced ? 0 : time);
       drawBeacons(activeLevel.beacons, activeOptics, isDemo ? null : state.beaconCharge, reduced ? 0 : time);
 
-      if (!isDemo) drawHintGhost(state, time);
+      if (!isDemo) {
+        drawGhostPreview(state, time);
+        drawHintGhost(state, time);
+      }
 
       // Draw interactive pieces
       const dragActive = !isDemo && state.drag && state.drag.active;
