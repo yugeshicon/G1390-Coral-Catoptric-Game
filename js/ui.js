@@ -166,6 +166,11 @@
       const s = store.state.save.settings;
       el("opt-sfx").checked = !!s.sfx;
       el("opt-ambience").checked = !!s.ambience;
+      el("opt-sfx-vol").value = String(Math.round((typeof s.sfxVolume === "number" ? s.sfxVolume : 0.85) * 100));
+      el("opt-amb-vol").value = String(Math.round((typeof s.ambienceVolume === "number" ? s.ambienceVolume : 0.65) * 100));
+      el("opt-flow").checked = s.showFlow !== false;
+      el("opt-coords").checked = !!s.showCoords;
+      el("opt-contrast").checked = !!s.highContrast;
       el("opt-reduced-motion").checked = !!s.reducedMotion;
       el("opt-guides").checked = !!s.guides;
       const audioBtn = el("btn-audio");
@@ -349,8 +354,20 @@
       };
       onSetting("opt-sfx", "sfx");
       onSetting("opt-ambience", "ambience");
+      onSetting("opt-flow", "showFlow");
+      onSetting("opt-coords", "showCoords");
+      onSetting("opt-contrast", "highContrast");
       onSetting("opt-reduced-motion", "reducedMotion");
       onSetting("opt-guides", "guides");
+
+      el("opt-sfx-vol").addEventListener("input", (e) => {
+        store.updateSettings({ sfxVolume: Number(e.target.value) / 100 });
+        game.onSettingsChanged();
+      });
+      el("opt-amb-vol").addEventListener("input", (e) => {
+        store.updateSettings({ ambienceVolume: Number(e.target.value) / 100 });
+        game.onSettingsChanged();
+      });
 
       let resetArmed = false;
       let resetTimer = null;

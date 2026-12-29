@@ -878,6 +878,16 @@ kbd {
   background: var(--accent-sun);
 }
 
+.setting-slider-row {
+  padding: 8px 14px;
+}
+
+.setting-row input[type="range"] {
+  width: 120px;
+  accent-color: var(--accent-aqua);
+  cursor: pointer;
+}
+
 .danger-zone {
   margin-top: 18px;
   padding-top: 14px;

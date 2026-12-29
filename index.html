@@ -248,6 +248,14 @@
             <h3>Switch &amp; Shell Gate</h3>
             <p>Light a glowing pressure switch to open its matching shell gate so other rays can flow through.</p>
           </div>
+          <div class="help-card">
+            <h3>Solar Relays &amp; Attenuation</h3>
+            <p>In the Twilight Abyss, light weakens over distance. Pass rays through hex <strong>Solar Relays</strong> to recharge them to full strength.</p>
+          </div>
+          <div class="help-card">
+            <h3>Spores &amp; One-Way Valves</h3>
+            <p>Purify thorny <strong>Abyssal Spores</strong> with matching light so rays burst through. <strong>Shell Valves</strong> pass light only in their arrow direction.</p>
+          </div>
         </div>
         <div class="shortcut-strip">
           <span><kbd>Click</kbd> Rotate +45°</span>
@@ -282,12 +290,41 @@
             </span>
             <input id="opt-sfx" type="checkbox" checked />
           </label>
+          <label class="setting-row setting-slider-row">
+            <span><strong>SFX Volume</strong></span>
+            <input id="opt-sfx-vol" type="range" min="0" max="100" value="85" />
+          </label>
           <label class="setting-row">
             <span>
               <strong>Ocean Ambience</strong>
               <small>Gentle sunlit underwater shimmer</small>
             </span>
             <input id="opt-ambience" type="checkbox" checked />
+          </label>
+          <label class="setting-row setting-slider-row">
+            <span><strong>Ambience Volume</strong></span>
+            <input id="opt-amb-vol" type="range" min="0" max="100" value="65" />
+          </label>
+          <label class="setting-row">
+            <span>
+              <strong>Beam Flow Pulses</strong>
+              <small>Animated photon crests showing ray direction</small>
+            </span>
+            <input id="opt-flow" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>
+              <strong>Grid Coordinates</strong>
+              <small>Show tactical A–J / 1–7 labels around the board</small>
+            </span>
+            <input id="opt-coords" type="checkbox" />
+          </label>
+          <label class="setting-row">
+            <span>
+              <strong>High-Contrast Beams</strong>
+              <small>Thicker white-hot cores for maximum clarity</small>
+            </span>
+            <input id="opt-contrast" type="checkbox" />
           </label>
           <label class="setting-row">
             <span>
