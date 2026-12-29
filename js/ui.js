@@ -224,6 +224,7 @@
         el("hud-par").textContent = String(lvl.par);
         const litCount = st.optics ? st.optics.litBeacons.size : 0;
         el("hud-beacons").textContent = `${litCount} / ${lvl.beacons.length}`;
+        el("pill-beacons").classList.toggle("is-active", lvl.beacons.length > 0 && litCount >= lvl.beacons.length);
         const pCount = st.optics && st.optics.hitPearls ? st.optics.hitPearls.size : 0;
         el("hud-pearls").textContent = `${pCount} / ${(lvl.pearls || []).length}`;
       }

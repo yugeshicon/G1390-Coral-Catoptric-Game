@@ -449,6 +449,14 @@ button:disabled {
   font-size: 0.86rem;
   font-variant-numeric: tabular-nums;
   backdrop-filter: blur(12px);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+}
+
+.stat-pill.is-active {
+  border-color: var(--accent-sun);
+  background: rgba(255, 226, 138, 0.2);
+  box-shadow: 0 0 16px rgba(255, 226, 138, 0.38);
+  color: #fffbe6;
 }
 
 .stat-label {

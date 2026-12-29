@@ -1103,15 +1103,40 @@
         ctx.save();
         ctx.translate(c.x, c.y);
 
-        // Radiant bloom when lit
-        const glowRadius = r * (1.5 + charge * 0.95);
+        // Radiant bloom when lit + expanding focus corona
+        const glowRadius = r * (1.55 + charge * 1.15);
         const g = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, glowRadius);
-        g.addColorStop(0, `rgba(${col.rgba}, ${0.18 + charge * 0.62})`);
+        g.addColorStop(0, `rgba(${col.rgba}, ${0.22 + charge * 0.68})`);
         g.addColorStop(1, `rgba(${col.rgba}, 0)`);
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
         ctx.fill();
+
+        if (isLit) {
+          // Animated activation pulse halo
+          const wave = (time * 1.15) % 1;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * (0.95 + wave * 0.9), 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${col.rgba}, ${(1 - wave) * 0.65})`;
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+
+          // Rotating golden corona rays indicating active solar lock
+          ctx.save();
+          ctx.rotate(-time * 0.55);
+          ctx.strokeStyle = "rgba(255, 246, 200, 0.72)";
+          ctx.lineWidth = 1.8;
+          ctx.lineCap = "round";
+          for (let k = 0; k < 12; k++) {
+            const a = (k / 12) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * r * 1.04, Math.sin(a) * r * 1.04);
+            ctx.lineTo(Math.cos(a) * r * 1.24, Math.sin(a) * r * 1.24);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
 
         // Breathing anemone petals
         const petalCount = 8;
@@ -1167,6 +1192,21 @@
         // Accessibility shape emblem
         drawShapeIcon(0, 0, r * 0.28, col.shape, isLit ? col.glow : col.mid);
 
+        // Clear "ACTIVE" status micro-badge once solar receiver locks on
+        if (isLit && charge >= 0.85) {
+          ctx.fillStyle = "rgba(6, 36, 54, 0.88)";
+          roundRectPath(-r * 0.82, r * 0.88, r * 1.64, Math.max(12, cs * 0.17), 99);
+          ctx.fill();
+          ctx.strokeStyle = col.core;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = "#fff9dc";
+          ctx.font = `700 ${Math.max(8, Math.round(cs * 0.115))}px ${UI_FONT}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("ACTIVE", 0, r * 0.88 + Math.max(6, cs * 0.085));
+        }
+
         ctx.restore();
       });
     }
@@ -1192,9 +1232,10 @@
         const pwr = typeof seg.power === "number" ? seg.power : 1;
         const wMul = (0.72 + pwr * 0.28) * (hiContrast ? 1.2 : 1);
 
-        // Wide bloom
-        ctx.strokeStyle = `rgba(${col.rgba}, ${(hiContrast ? 0.34 : 0.24) * pwr})`;
-        ctx.lineWidth = Math.max(12, cs * 0.26) * wMul;
+        // Wide bloom with gentle breathing sunlight pulse
+        const sunPulse = 0.9 + Math.sin(t * 3.8 + seg.x1 * 0.7 + seg.y1 * 0.5) * 0.1;
+        ctx.strokeStyle = `rgba(${col.rgba}, ${(hiContrast ? 0.34 : 0.26) * pwr * sunPulse})`;
+        ctx.lineWidth = Math.max(12, cs * 0.27) * wMul * sunPulse;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
