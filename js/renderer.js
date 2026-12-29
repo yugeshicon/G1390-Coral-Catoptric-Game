@@ -43,6 +43,17 @@
       alpha: 0.045 + (i % 3) * 0.02
     }));
 
+    // Graceful background reef fish schools (deterministic, lightweight)
+    const fish = Array.from({ length: 14 }, (_, i) => ({
+      x: (i * 0.083) % 1,
+      y: 0.16 + ((i * 0.173) % 0.66),
+      dir: i % 3 === 0 ? -1 : 1,
+      speed: 0.014 + (i % 5) * 0.0045,
+      size: 6 + (i % 4) * 2.2,
+      phase: i * 1.27,
+      hue: i % 3 === 0 ? "rgba(255, 168, 152, 0.34)" : (i % 3 === 1 ? "rgba(130, 236, 244, 0.3)" : "rgba(255, 224, 150, 0.32)")
+    }));
+
     function resize() {
       dpr = Math.min(root.devicePixelRatio || 1, 2);
       width = root.innerWidth;
@@ -170,6 +181,12 @@
       // Background reef silhouettes
       drawReefSilhouettes(t);
 
+      // Animated underwater caustic shimmer ribbons
+      drawCausticRibbons(t);
+
+      // Graceful ambient reef fish
+      drawReefFish(t);
+
       // Drifting bioluminescent plankton motes
       ctx.save();
       for (const m of motes) {
@@ -199,6 +216,52 @@
         ctx.arc(cx - b.r * 0.3, cy - b.r * 0.3, b.r * 0.28, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(255, 255, 255, ${b.alpha * 1.4})`;
         ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawCausticRibbons(t) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.lineWidth = 1.6;
+      for (let row = 0; row < 4; row++) {
+        const baseY = height * (0.1 + row * 0.22);
+        const alpha = 0.035 + (row === 0 ? 0.025 : 0);
+        ctx.strokeStyle = `rgba(175, 246, 244, ${alpha})`;
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += 36) {
+          const wave = Math.sin(x * 0.008 + t * 0.75 + row * 1.6) * 18 + Math.cos(x * 0.017 - t * 0.55 + row) * 9;
+          if (x === 0) ctx.moveTo(x, baseY + wave);
+          else ctx.lineTo(x, baseY + wave);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawReefFish(t) {
+      ctx.save();
+      for (const f of fish) {
+        const travel = (f.x + t * f.speed * f.dir) % 1;
+        const fx = ((travel + 1) % 1) * (width + 80) - 40;
+        const fy = f.y * height + Math.sin(t * 1.1 + f.phase) * 14;
+        const wag = Math.sin(t * 6.5 + f.phase) * 0.28;
+        ctx.save();
+        ctx.translate(fx, fy);
+        if (f.dir < 0) ctx.scale(-1, 1);
+        ctx.fillStyle = f.hue;
+        // Streamlined body
+        ctx.beginPath();
+        ctx.ellipse(0, 0, f.size, f.size * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Animated tail fin
+        ctx.beginPath();
+        ctx.moveTo(-f.size * 0.85, 0);
+        ctx.lineTo(-f.size * 1.55, -f.size * (0.45 + wag));
+        ctx.lineTo(-f.size * 1.55, f.size * (0.45 - wag));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
     }
