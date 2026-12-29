@@ -513,6 +513,260 @@
         { id: "s3", x: 7, y: 1, orient: 1 },
         { id: "s4", x: 7, y: 5, orient: 3 }
       ]
+    },
+
+    /* 13. The Deep Relay — Zone III: attenuation + Solar Relay */
+    {
+      id: "the-deep-relay",
+      name: "The Deep Relay",
+      zone: "abyss",
+      tip: "Sunlight fades in the abyss — route it through the hex Solar Relay to recharge!",
+      cols: 10,
+      rows: 5,
+      par: 4,
+      beamRange: 7,
+      emitters: [{ id: "e1", x: 0, y: 2, dir: 0, color: "sun" }],
+      beacons: [{ id: "b1", x: 9, y: 2, color: "sun" }],
+      walls: [
+        { x: 4, y: 2 }, { x: 5, y: 2 }, { x: 4, y: 4 }, { x: 6, y: 4 }
+      ],
+      filters: [],
+      portals: [],
+      switches: [],
+      gates: [],
+      relays: [{ id: "r1", x: 5, y: 0 }],
+      spores: [],
+      valves: [],
+      pearls: [
+        { id: "p1", x: 4, y: 0 },
+        { id: "p2", x: 7, y: 2 }
+      ],
+      sockets: [],
+      pieces: [
+        { id: "m1", type: "mirror", x: 2, y: 2, orient: 1, rotatable: true, movable: false },
+        { id: "m2", type: "mirror", x: 2, y: 0, orient: 0, rotatable: true, movable: false },
+        { id: "m3", type: "mirror", x: 7, y: 0, orient: 2, rotatable: true, movable: false },
+        { id: "m4", type: "mirror", x: 7, y: 2, orient: 0, rotatable: true, movable: false }
+      ],
+      solution: [
+        { id: "m1", x: 2, y: 2, orient: 3 },
+        { id: "m2", x: 2, y: 0, orient: 3 },
+        { id: "m3", x: 7, y: 0, orient: 1 },
+        { id: "m4", x: 7, y: 2, orient: 1 }
+      ]
+    },
+
+    /* 14. Blighted Reef — Abyssal Spore purification */
+    {
+      id: "blighted-reef",
+      name: "Blighted Reef",
+      zone: "abyss",
+      tip: "Purify both thorny Abyssal Spores with matching light to awaken the beacon.",
+      cols: 9,
+      rows: 6,
+      par: 4,
+      emitters: [{ id: "e1", x: 0, y: 4, dir: 0, color: "sun" }],
+      beacons: [{ id: "b1", x: 8, y: 1, color: "coral" }],
+      walls: [
+        { x: 4, y: 4 }, { x: 4, y: 3 }, { x: 1, y: 1 }
+      ],
+      filters: [{ x: 3, y: 1, color: "coral" }],
+      portals: [],
+      switches: [],
+      gates: [],
+      relays: [],
+      spores: [
+        { id: "sp1", x: 2, y: 2, color: "any" },
+        { id: "sp2", x: 5, y: 1, color: "coral" }
+      ],
+      valves: [],
+      pearls: [
+        { id: "p1", x: 6, y: 1 }
+      ],
+      sockets: [],
+      pieces: [
+        { id: "m1", type: "mirror", x: 2, y: 4, orient: 1, rotatable: true, movable: false },
+        { id: "m2", type: "mirror", x: 2, y: 1, orient: 0, rotatable: true, movable: false }
+      ],
+      solution: [
+        { id: "m1", x: 2, y: 4, orient: 3 },
+        { id: "m2", x: 2, y: 1, orient: 3 }
+      ]
+    },
+
+    /* 15. Nacre Valve — One-Way Shell Valve + Toolkit Stock */
+    {
+      id: "nacre-valve",
+      name: "Nacre Valve",
+      zone: "abyss",
+      tip: "Deploy a Mirror from your Toolkit to route light through the one-way valve.",
+      cols: 9,
+      rows: 6,
+      par: 5,
+      emitters: [{ id: "e1", x: 0, y: 1, dir: 0, color: "sun" }],
+      beacons: [{ id: "b1", x: 8, y: 4, color: "sun" }],
+      walls: [
+        { x: 5, y: 0 }, { x: 5, y: 1 }, { x: 5, y: 2 }, { x: 5, y: 3 }, { x: 5, y: 5 }
+      ],
+      filters: [],
+      portals: [],
+      switches: [],
+      gates: [],
+      relays: [],
+      spores: [],
+      valves: [{ x: 5, y: 4, dir: 0 }],
+      pearls: [
+        { id: "p1", x: 3, y: 2 },
+        { id: "p2", x: 6, y: 4 }
+      ],
+      sockets: [],
+      inventory: { mirror: 1, splitter: 0 },
+      pieces: [
+        { id: "m1", type: "mirror", x: 3, y: 1, orient: 0, rotatable: true, movable: false }
+      ],
+      solution: [
+        { id: "m1", x: 3, y: 1, orient: 1 },
+        { id: "stk_m1", type: "mirror", x: 3, y: 4, orient: 1 }
+      ]
+    },
+
+    /* 16. Bioluminescent Cache — Strategic Toolkit (Mirror + Splitter) */
+    {
+      id: "bioluminescent-cache",
+      name: "Bioluminescent Cache",
+      zone: "abyss",
+      tip: "Place both toolkit optics strategically to purify blight and light two beacons.",
+      cols: 9,
+      rows: 6,
+      par: 4,
+      emitters: [{ id: "e1", x: 0, y: 3, dir: 0, color: "sun" }],
+      beacons: [
+        { id: "b1", x: 4, y: 0, color: "sun" },
+        { id: "b2", x: 8, y: 5, color: "coral" }
+      ],
+      walls: [
+        { x: 4, y: 5 }, { x: 2, y: 1 }, { x: 7, y: 2 }
+      ],
+      filters: [{ x: 6, y: 3, color: "coral" }],
+      portals: [],
+      switches: [],
+      gates: [],
+      relays: [],
+      spores: [{ id: "sp1", x: 7, y: 3, color: "coral" }],
+      valves: [],
+      pearls: [
+        { id: "p1", x: 4, y: 1 },
+        { id: "p2", x: 8, y: 4 }
+      ],
+      sockets: [],
+      inventory: { mirror: 1, splitter: 1 },
+      pieces: [],
+      solution: [
+        { id: "stk_s1", type: "splitter", x: 4, y: 3, orient: 3 },
+        { id: "stk_m1", type: "mirror", x: 8, y: 3, orient: 1 }
+      ]
+    },
+
+    /* 17. Twilight Conduit — Relay + Valve + Portal + Color Filter */
+    {
+      id: "twilight-conduit",
+      name: "Twilight Conduit",
+      zone: "abyss",
+      tip: "Recharge faded light with the Relay before jumping the abyssal wall.",
+      cols: 10,
+      rows: 6,
+      par: 5,
+      beamRange: 6,
+      emitters: [{ id: "e1", x: 0, y: 4, dir: 0, color: "sun" }],
+      beacons: [{ id: "b1", x: 9, y: 1, color: "aqua" }],
+      walls: [
+        { x: 5, y: 0 }, { x: 5, y: 1 }, { x: 5, y: 2 }, { x: 5, y: 3 }, { x: 5, y: 4 }, { x: 5, y: 5 }
+      ],
+      filters: [{ x: 7, y: 1, color: "aqua" }],
+      portals: [
+        { x: 4, y: 1, group: "A" },
+        { x: 6, y: 1, group: "A" }
+      ],
+      switches: [],
+      gates: [],
+      relays: [{ id: "r1", x: 2, y: 2 }],
+      spores: [],
+      valves: [{ x: 8, y: 1, dir: 0 }],
+      pearls: [
+        { id: "p1", x: 3, y: 1 },
+        { id: "p2", x: 2, y: 3 }
+      ],
+      sockets: [],
+      inventory: { mirror: 1, splitter: 0 },
+      pieces: [
+        { id: "m1", type: "mirror", x: 2, y: 4, orient: 0, rotatable: true, movable: false }
+      ],
+      solution: [
+        { id: "m1", x: 2, y: 4, orient: 3 },
+        { id: "stk_m1", type: "mirror", x: 2, y: 1, orient: 3 }
+      ]
+    },
+
+    /* 18. Heart of the Abyss — Grand Zone III Finale */
+    {
+      id: "heart-of-the-abyss",
+      name: "Heart of the Abyss",
+      zone: "abyss",
+      tip: "Command every craft — toolkit, relay, switch, gate, spore, and Orchid fusion.",
+      cols: 10,
+      rows: 7,
+      par: 8,
+      beamRange: 8,
+      emitters: [{ id: "e1", x: 0, y: 3, dir: 0, color: "sun" }],
+      beacons: [
+        { id: "b1", x: 9, y: 1, color: "coral" },
+        { id: "b2", x: 9, y: 5, color: "aqua" },
+        { id: "b3", x: 7, y: 3, color: "orchid" }
+      ],
+      walls: [
+        { x: 5, y: 0 }, { x: 5, y: 2 }, { x: 5, y: 3 }, { x: 5, y: 4 }, { x: 5, y: 6 }
+      ],
+      filters: [
+        { x: 3, y: 1, color: "coral" },
+        { x: 3, y: 5, color: "aqua" }
+      ],
+      portals: [],
+      switches: [
+        { x: 4, y: 3, group: "A", color: "sun" }
+      ],
+      gates: [
+        { x: 5, y: 5, group: "A" }
+      ],
+      relays: [
+        { id: "r1", x: 6, y: 1 },
+        { id: "r2", x: 6, y: 5 }
+      ],
+      spores: [
+        { id: "sp1", x: 8, y: 1, color: "coral" }
+      ],
+      valves: [
+        { x: 8, y: 5, dir: 0 }
+      ],
+      pearls: [
+        { id: "p1", x: 4, y: 1 },
+        { id: "p2", x: 4, y: 5 }
+      ],
+      sockets: [],
+      inventory: { mirror: 1, splitter: 1 },
+      pieces: [
+        { id: "s1", type: "splitter", x: 1, y: 3, orient: 2, rotatable: true, movable: false },
+        { id: "s2", type: "splitter", x: 2, y: 3, orient: 0, rotatable: true, movable: false },
+        { id: "m2", type: "mirror", x: 1, y: 5, orient: 3, rotatable: true, movable: false },
+        { id: "s3", type: "splitter", x: 7, y: 1, orient: 2, rotatable: true, movable: false }
+      ],
+      solution: [
+        { id: "s1", x: 1, y: 3, orient: 1 },
+        { id: "s2", x: 2, y: 3, orient: 3 },
+        { id: "stk_m1", type: "mirror", x: 2, y: 1, orient: 3 },
+        { id: "m2", x: 1, y: 5, orient: 1 },
+        { id: "s3", x: 7, y: 1, orient: 1 },
+        { id: "stk_s1", type: "splitter", x: 7, y: 5, orient: 3 }
+      ]
     }
   ];
 })(window);
