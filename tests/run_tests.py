@@ -1,0 +1,473 @@
+"""Automated verification suite for G1390: Coral Catoptric.
+
+Runs zero-dependency static integrity, delimiter balance, DOM wiring,
+reflection math invariants, and exact optical level solvability checks.
+"""
+import json
+import os
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+DIRS = [
+    (1, 0), (1, 1), (0, 1), (-1, 1),
+    (-1, 0), (-1, -1), (0, -1), (1, -1),
+]
+
+
+def reflect_dir(d, m):
+    return (8 + 2 * (m % 4) - (d % 8)) % 8
+
+
+def is_edge_on(d, m):
+    return (d % 8) % 4 == (m % 4)
+
+
+def color_matches(beam, req):
+    if not req or req == "any":
+        return True
+    if req == "sun":
+        return beam == "sun"
+    return beam == req
+
+
+def mix_colors(s):
+    if not s:
+        return None
+    if "orchid" in s:
+        return "orchid"
+    has_c, has_a = "coral" in s, "aqua" in s
+    if has_c and has_a:
+        return "orchid"
+    if has_c:
+        return "coral"
+    if has_a:
+        return "aqua"
+    if "sun" in s:
+        return "sun"
+    return None
+
+
+def apply_filter(in_c, fc):
+    if fc == "coral":
+        return "coral" if in_c in ("sun", "coral", "orchid") else None
+    if fc == "aqua":
+        return "aqua" if in_c in ("sun", "aqua", "orchid") else None
+    if fc == "orchid":
+        return "orchid" if in_c in ("sun", "orchid") else None
+    return in_c
+
+
+def trace_pass(level, pieces, open_gates, purified_spores):
+    cols, rows = level["cols"], level["rows"]
+    walls = {(w["x"], w["y"]) for w in level.get("walls", [])}
+    emitters = {(e["x"], e["y"]): e for e in level.get("emitters", [])}
+    beacons = {(b["x"], b["y"]): b for b in level.get("beacons", [])}
+    filters = {(f["x"], f["y"]): f for f in level.get("filters", [])}
+    switches = {(s["x"], s["y"]): s for s in level.get("switches", [])}
+    gates = {(g["x"], g["y"]): g for g in level.get("gates", [])}
+    pearls = {(p["x"], p["y"]): p for p in level.get("pearls", [])}
+    relays = {(r["x"], r["y"]): r for r in level.get("relays", [])}
+    spores = {(s["x"], s["y"]): s for s in level.get("spores", [])}
+    valves = {(v["x"], v["y"]): v for v in level.get("valves", [])}
+    piece_map = {(p["x"], p["y"]): p for p in pieces}
+
+    portals, pgroups = {}, {}
+    for pt in level.get("portals", []):
+        portals[(pt["x"], pt["y"])] = pt
+        pgroups.setdefault(pt["group"], []).append(pt)
+
+    beacon_inputs = {b["id"]: set() for b in level.get("beacons", [])}
+    active_switches = set()
+    hit_pearls = set()
+    hit_spores = set()
+    hit_relays = set()
+    visited = set()
+    max_power = level.get("beamRange", 64)
+    queue = [(e["x"], e["y"], e["dir"], e.get("color", "sun"), 0, max_power) for e in level.get("emitters", [])]
+    segs = 0
+
+    while queue and segs < 520:
+        cx, cy, d, color, depth, power = queue.pop(0)
+        d %= 8
+        dx, dy = DIRS[d]
+        sk = (cx, cy, d, color, 1 if power > 0 else 0)
+        if sk in visited or power <= 0:
+            continue
+        visited.add(sk)
+
+        for _ in range(64):
+            if power <= 0:
+                break
+            nx, ny = cx + dx, cy + dy
+            if nx < 0 or ny < 0 or nx >= cols or ny >= rows:
+                segs += 1
+                break
+            if dx != 0 and dy != 0:
+                ba = (cx + dx, cy) in walls or ((cx + dx, cy) in gates and gates[(cx + dx, cy)]["group"] not in open_gates)
+                bb = (cx, cy + dy) in walls or ((cx, cy + dy) in gates and gates[(cx, cy + dy)]["group"] not in open_gates)
+                if ba and bb:
+                    segs += 1
+                    break
+            pos = (nx, ny)
+            if pos in walls or pos in emitters:
+                segs += 1
+                break
+            if pos in gates and gates[pos]["group"] not in open_gates:
+                segs += 1
+                break
+            if pos in valves and d != valves[pos]["dir"]:
+                segs += 1
+                break
+            power -= 1
+            segs += 1
+            if pos in pearls:
+                hit_pearls.add(pearls[pos]["id"])
+            if pos in switches and color_matches(color, switches[pos].get("color", "any")):
+                active_switches.add(switches[pos]["group"])
+            if pos in spores:
+                sp = spores[pos]
+                if color_matches(color, sp.get("color", "any")):
+                    hit_spores.add(sp["id"])
+                    if sp["id"] not in purified_spores:
+                        break
+                else:
+                    break
+            if pos in beacons:
+                beacon_inputs[beacons[pos]["id"]].add(color)
+                break
+            if pos in relays:
+                hit_relays.add(relays[pos]["id"])
+                power = max_power
+            if pos in filters:
+                nc = apply_filter(color, filters[pos]["color"])
+                if not nc:
+                    break
+                color = nc
+                pk = (nx, ny, d, color, 1)
+                if pk in visited:
+                    break
+                visited.add(pk)
+                cx, cy = nx, ny
+                continue
+            if pos in portals:
+                pt = portals[pos]
+                twin = next((t for t in pgroups[pt["group"]] if (t["x"], t["y"]) != pos), None)
+                if twin and depth < 16:
+                    queue.append((twin["x"], twin["y"], d, color, depth + 1, power))
+                break
+            if pos in piece_map:
+                pc = piece_map[pos]
+                if pc["type"] == "mirror":
+                    if not is_edge_on(d, pc["orient"]) and depth < 24:
+                        queue.append((nx, ny, reflect_dir(d, pc["orient"]), color, depth + 1, power))
+                    break
+                if pc["type"] == "splitter":
+                    if not is_edge_on(d, pc["orient"]) and depth < 24:
+                        queue.append((nx, ny, reflect_dir(d, pc["orient"]), color, depth + 1, power))
+                    pk = (nx, ny, d, color, 1 if power > 0 else 0)
+                    if pk in visited:
+                        break
+                    visited.add(pk)
+                    cx, cy = nx, ny
+                    continue
+            cx, cy = nx, ny
+
+    lit = set()
+    bcolors = {}
+    for b in level.get("beacons", []):
+        m = mix_colors(beacon_inputs[b["id"]])
+        bcolors[b["id"]] = (m, sorted(beacon_inputs[b["id"]]))
+        if m and color_matches(m, b.get("color", "any")):
+            lit.add(b["id"])
+    return lit, bcolors, active_switches, set(open_gates), hit_pearls, hit_spores, hit_relays
+
+
+def trace_level(level, pieces):
+    open_gates = set()
+    purified = set()
+    for _ in range(8):
+        res = trace_pass(level, pieces, open_gates, purified)
+        nxt_g, nxt_s = res[2], res[5]
+        if nxt_g == open_gates and nxt_s == purified:
+            return res
+        open_gates = set(nxt_g)
+        purified = set(nxt_s)
+    return res
+
+
+def js_to_json(arr):
+    out = []
+    i, n = 0, len(arr)
+    last_nonws = ""
+    while i < n:
+        ch = arr[i]
+        if ch == '"':
+            j = i + 1
+            while j < n:
+                if arr[j] == "\\":
+                    j += 2
+                    continue
+                if arr[j] == '"':
+                    j += 1
+                    break
+                j += 1
+            out.append(arr[i:j])
+            last_nonws = '"'
+            i = j
+        else:
+            m = re.match(r"([a-zA-Z_][a-zA-Z0-9_]*)(\s*:)", arr[i:])
+            if m and last_nonws in ("{", ","):
+                out.append(f'"{m.group(1)}"{m.group(2)}')
+                last_nonws = ":"
+                i += len(m.group(0))
+            else:
+                out.append(ch)
+                if not ch.isspace():
+                    last_nonws = ch
+                i += 1
+    s = "".join(out)
+    s = re.sub(r",\s*([}\]])", r"\1", s)
+    return json.loads(s)
+
+
+def check_js_delims(path):
+    s = path.read_text(encoding="utf-8")
+    stack = []
+    mode_stack = ["code"]
+    i, n, line = 0, len(s), 1
+    while i < n:
+        mode = mode_stack[-1]
+        c = s[i]
+        nxt = s[i + 1] if i + 1 < n else ""
+        if c == "\n":
+            line += 1
+            i += 1
+            continue
+        if mode == "code":
+            if c == "/" and nxt == "/":
+                while i < n and s[i] != "\n":
+                    i += 1
+                continue
+            if c == "/" and nxt == "*":
+                i += 2
+                while i < n - 1 and not (s[i] == "*" and s[i + 1] == "/"):
+                    if s[i] == "\n":
+                        line += 1
+                    i += 1
+                i += 2
+                continue
+            if c in ("'", '"'):
+                q = c
+                i += 1
+                while i < n:
+                    if s[i] == "\n":
+                        line += 1
+                    if s[i] == "\\":
+                        i += 2
+                        continue
+                    if s[i] == q:
+                        i += 1
+                        break
+                    i += 1
+                continue
+            if c == "`":
+                mode_stack.append("tpl")
+                i += 1
+                continue
+            if c in "({[":
+                stack.append((c, line))
+            elif c in ")}]":
+                if c == "}" and len(mode_stack) > 1 and mode_stack[-2] == "tpl" and stack and stack[-1][0] == "${":
+                    stack.pop()
+                    mode_stack.pop()
+                else:
+                    pairs = {")": "(", "}": "{", "]": "["}
+                    assert stack and stack[-1][0] == pairs[c], f"{path}:{line}: unexpected '{c}' (top={stack[-2:]})"
+                    stack.pop()
+        elif mode == "tpl":
+            if c == "\\":
+                i += 2
+                continue
+            if c == "`":
+                mode_stack.pop()
+                i += 1
+                continue
+            if c == "$" and nxt == "{":
+                stack.append(("${", line))
+                mode_stack.append("code")
+                i += 2
+                continue
+        i += 1
+    assert not stack, f"{path}: unclosed {stack[-5:]}"
+    assert mode_stack == ["code"], f"{path}: unclosed template mode {mode_stack}"
+
+
+def check_css_delims(path):
+    s = path.read_text(encoding="utf-8")
+    stack = []
+    i, n, line = 0, len(s), 1
+    while i < n:
+        c = s[i]
+        nxt = s[i + 1] if i + 1 < n else ""
+        if c == "\n":
+            line += 1
+            i += 1
+            continue
+        if c == "/" and nxt == "*":
+            i += 2
+            while i < n - 1 and not (s[i] == "*" and s[i + 1] == "/"):
+                if s[i] == "\n":
+                    line += 1
+                i += 1
+            i += 2
+            continue
+        if c in ("'", '"'):
+            q = c
+            i += 1
+            while i < n:
+                if s[i] == "\\":
+                    i += 2
+                    continue
+                if s[i] == q:
+                    i += 1
+                    break
+                i += 1
+            continue
+        if c in "({[":
+            stack.append((c, line))
+        elif c in ")}]":
+            pairs = {")": "(", "}": "{", "]": "["}
+            assert stack and stack[-1][0] == pairs[c], f"{path}:{line}: unexpected '{c}'"
+            stack.pop()
+        i += 1
+    assert not stack, f"{path}: unclosed {stack[-5:]}"
+
+
+def test_reflection_invariants():
+    for m in range(4):
+        for d in range(8):
+            if is_edge_on(d, m):
+                continue
+            assert reflect_dir(reflect_dir(d, m), m) == d
+    assert reflect_dir(0, 3) == 6
+    assert reflect_dir(0, 1) == 2
+    assert reflect_dir(2, 3) == 4
+    assert reflect_dir(2, 1) == 0
+    assert reflect_dir(1, 0) == 7
+    assert reflect_dir(1, 2) == 3
+    print("[PASS] Reflection math invariants")
+
+
+def test_static_integrity():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    raw_ids = re.findall(r'id="([^"]+)"', html)
+    assert len(raw_ids) == len(set(raw_ids)), f"Duplicate HTML IDs: {[x for x in raw_ids if raw_ids.count(x) > 1]}"
+    html_ids = set(raw_ids)
+
+    js_files = sorted((ROOT / "js").glob("*.js"))
+    js_all = "\n".join(p.read_text(encoding="utf-8") for p in js_files)
+
+    missing_ids = []
+    for p in js_files:
+        txt = p.read_text(encoding="utf-8")
+        check_js_delims(p)
+        assert txt.rstrip().endswith("})(window);"), f"{p.name} missing IIFE closure"
+        for m in re.finditer(r'(?:el|getElementById)\(\s*"([^"]+)"\s*\)', txt):
+            if m.group(1) not in html_ids:
+                missing_ids.append((p.name, m.group(1)))
+    assert not missing_ids, f"Missing DOM IDs: {missing_ids}"
+
+    for dc in re.findall(r'data-close="([^"]+)"', html):
+        assert dc in html_ids, f"Invalid data-close target: {dc}"
+
+    btn_ids = re.findall(r'<button[^>]*\bid="([^"]+)"', html)
+    unwired = [b for b in btn_ids if f'"{b}"' not in js_all and f"'{b}'" not in js_all]
+    assert not unwired, f"Unwired buttons: {unwired}"
+
+    css_path = ROOT / "css" / "styles.css"
+    check_css_delims(css_path)
+    css = css_path.read_text(encoding="utf-8")
+    defined_vars = set(re.findall(r"(--[a-zA-Z0-9-]+)\s*:", css))
+    used_vars = set(re.findall(r"var\((--[a-zA-Z0-9-]+)", css))
+    assert not (used_vars - defined_vars), f"Undefined CSS vars: {sorted(used_vars - defined_vars)}"
+
+    refs = re.findall(r'(?:src|href)="([^"]+)"', html)
+    missing_refs = [r for r in refs if not (ROOT / r).exists()]
+    assert not missing_refs, f"Missing asset refs: {missing_refs}"
+
+    print(f"[PASS] Static integrity ({len(html_ids)} IDs, {len(btn_ids)} buttons, {len(js_files)} JS modules, {len(refs)} assets)")
+
+
+def test_levels():
+    text = (ROOT / "js" / "levels.js").read_text(encoding="utf-8")
+    text = re.sub(r"/\*[\s\S]*?\*/", "", text)
+    text = re.sub(r"//.*", "", text)
+
+    m_demo = re.search(r"CC\.TITLE_DEMO\s*=\s*(\{[\s\S]*?\})\s*;", text)
+    demo = js_to_json(m_demo.group(1))
+    dlit, dbcols, _, _, _, _, _ = trace_level(demo, demo["pieces"])
+    assert len(dlit) == len(demo["beacons"]), f"TITLE_DEMO incomplete: {dbcols}"
+
+    m = re.search(r"CC\.LEVELS\s*=\s*(\[[\s\S]*\])\s*;", text)
+    levels = js_to_json(m.group(1))
+
+    for idx, lvl in enumerate(levels, 1):
+        cols, rows = lvl["cols"], lvl["rows"]
+        total_b = len(lvl["beacons"])
+        total_p = len(lvl.get("pearls", []))
+        total_s = len(lvl.get("spores", []))
+        occ = {}
+        for kind in ("walls", "emitters", "beacons", "filters", "portals", "switches", "gates", "relays", "spores", "valves"):
+            for item in lvl.get(kind, []):
+                pos = (item["x"], item["y"])
+                assert 0 <= pos[0] < cols and 0 <= pos[1] < rows, f"L{idx} OOB {kind} {pos}"
+                assert pos not in occ, f"L{idx} overlap {kind} vs {occ[pos]} at {pos}"
+                occ[pos] = kind
+
+        for pc in lvl.get("pieces", []):
+            pos = (pc["x"], pc["y"])
+            assert 0 <= pos[0] < cols and 0 <= pos[1] < rows, f"L{idx} OOB piece {pc['id']}"
+            assert pos not in occ, f"L{idx} piece {pc['id']} overlaps {occ[pos]} at {pos}"
+
+        s_lit, _, _, _, _, s_spores, _ = trace_level(lvl, lvl.get("pieces", []))
+        assert not (len(s_lit) == total_b and len(s_spores) == total_s), f"L{idx} {lvl['name']} starts already won!"
+
+        # Build solved pieces including inventory deployments
+        sol_pieces = []
+        sol_map = {s["id"]: s for s in lvl.get("solution", [])}
+        placed_ids = set()
+        for pc in lvl.get("pieces", []):
+            spc = dict(pc)
+            if pc["id"] in sol_map:
+                sol = sol_map[pc["id"]]
+                spc["x"], spc["y"], spc["orient"] = sol["x"], sol["y"], sol["orient"]
+                placed_ids.add(pc["id"])
+            sol_pieces.append(spc)
+
+        for sol in lvl.get("solution", []):
+            if sol["id"] not in placed_ids:
+                sol_pieces.append({
+                    "id": sol["id"],
+                    "type": sol.get("type", "mirror"),
+                    "x": sol["x"],
+                    "y": sol["y"],
+                    "orient": sol["orient"],
+                    "rotatable": True,
+                    "movable": True,
+                })
+
+        w_lit, w_bcols, _, _, w_pearls, w_spores, _ = trace_level(lvl, sol_pieces)
+        assert len(w_lit) == total_b, f"L{idx} {lvl['name']} beacons {len(w_lit)}/{total_b}: {w_bcols}"
+        assert len(w_pearls) == total_p, f"L{idx} {lvl['name']} pearls {len(w_pearls)}/{total_p}"
+        assert len(w_spores) == total_s, f"L{idx} {lvl['name']} spores {len(w_spores)}/{total_s}"
+
+    print(f"[PASS] All {len(levels)} campaign levels + TITLE_DEMO verified solvable")
+
+
+if __name__ == "__main__":
+    test_reflection_invariants()
+    test_static_integrity()
+    test_levels()
+    print("=== SUITE PASSED ===")
