@@ -230,9 +230,23 @@
       el("btn-undo").disabled = st.undoStack.length === 0;
       el("btn-redo").disabled = st.redoStack.length === 0;
 
+      const nodes = st.pieces.filter((p) => p.rotatable || p.movable);
+      const selIdx = nodes.findIndex((p) => p.id === st.selectedPieceId);
       const sel = st.pieces.find((p) => p.id === st.selectedPieceId && p.rotatable);
+      el("btn-node-prev").hidden = nodes.length <= 1;
+      el("btn-node-next").hidden = nodes.length <= 1;
       el("btn-rotate-ccw").hidden = !sel;
       el("btn-rotate-cw").hidden = !sel;
+      const chip = el("hud-selected-angle");
+      if (chip) {
+        if (sel && selIdx >= 0) {
+          const glyphs = ["—", "\\", "|", "/"];
+          chip.hidden = false;
+          chip.textContent = `Node ${selIdx + 1}/${nodes.length} • ${glyphs[sel.orient % 4]} ${sel.orient * 45}°`;
+        } else {
+          chip.hidden = true;
+        }
+      }
 
       // Strategic toolkit dock
       const dock = el("inventory-dock");
@@ -339,6 +353,8 @@
       el("btn-audio").addEventListener("click", () => game.toggleMute());
       el("btn-undo").addEventListener("click", () => game.undo());
       el("btn-redo").addEventListener("click", () => game.redo());
+      el("btn-node-prev").addEventListener("click", () => game.cycleNode(-1));
+      el("btn-node-next").addEventListener("click", () => game.cycleNode(1));
       el("btn-rotate-ccw").addEventListener("click", () => game.rotateSelected(-1));
       el("btn-rotate-cw").addEventListener("click", () => game.rotateSelected(1));
       el("btn-stock-mirror").addEventListener("click", () => game.selectStock("mirror"));

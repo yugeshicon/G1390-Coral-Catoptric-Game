@@ -207,7 +207,8 @@
         st.redoStack = [];
         st.levelWon = false;
         st.winTimer = 0;
-        st.selectedPieceId = null;
+        const firstNode = st.pieces.find((p) => p.rotatable || p.movable);
+        st.selectedPieceId = firstNode ? firstNode.id : null;
         st.drag = null;
         st.hint = null;
         st.ghostPreview = null;
@@ -256,7 +257,8 @@
         st.redoStack = [];
         st.levelWon = false;
         st.winTimer = 0;
-        st.selectedPieceId = null;
+        const firstNode = st.pieces.find((p) => p.rotatable || p.movable);
+        st.selectedPieceId = firstNode ? firstNode.id : null;
         st.drag = null;
         st.hint = null;
         st.ghostPreview = null;
@@ -305,7 +307,8 @@
         st.redoStack = [];
         st.levelWon = false;
         st.winTimer = 0;
-        st.selectedPieceId = null;
+        const firstNode = st.pieces.find((p) => p.rotatable || p.movable);
+        st.selectedPieceId = firstNode ? firstNode.id : null;
         st.drag = null;
         st.hint = null;
         st.effects = [];
@@ -563,6 +566,23 @@
         ui.showToast(`Returned ${p.type} to toolkit`);
         ui.syncHUD();
         return true;
+      },
+
+      cycleNode(step) {
+        const st = store.state;
+        const list = st.pieces.filter((p) => p.rotatable || p.movable);
+        if (list.length === 0) return;
+        const curIdx = list.findIndex((p) => p.id === st.selectedPieceId);
+        const nextIdx = curIdx === -1 ? 0 : (curIdx + step + list.length) % list.length;
+        st.selectedPieceId = list[nextIdx].id;
+        this.onNodeSelected(list[nextIdx]);
+        ui.syncHUD();
+      },
+
+      onNodeSelected(piece) {
+        if (!piece) return;
+        audio.playClick();
+        spawnRipple(piece.x, piece.y, "255, 226, 138", 0.68);
       },
 
       rotateSelected(delta) {

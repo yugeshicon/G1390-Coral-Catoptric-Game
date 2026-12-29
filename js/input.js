@@ -233,6 +233,22 @@
       if (!store.state.drag) canvas.style.cursor = "default";
     }
 
+    function onWheel(e) {
+      const st = store.state;
+      if (!isActivePlay() || st.paused || st.levelWon) return;
+      const pt = getCanvasPoint(e);
+      const cell = renderer.screenToCell(pt.x, pt.y);
+      const hovered = findPieceAt(cell);
+      const targetId = (hovered && hovered.rotatable) ? hovered.id : st.selectedPieceId;
+      if (!targetId) return;
+      const p = st.pieces.find((item) => item.id === targetId && item.rotatable);
+      if (!p) return;
+      e.preventDefault();
+      st.selectedPieceId = p.id;
+      const delta = e.deltaY > 0 ? 1 : -1;
+      game.rotatePiece(p.id, delta);
+    }
+
     function onKeyDown(e) {
       const st = store.state;
       const key = e.key.toLowerCase();
@@ -276,15 +292,19 @@
           e.preventDefault();
           game.reclaimSelected();
         }
-      } else if (key === "tab" || key === "arrowright" || key === "arrowleft") {
+      } else if (/^[1-9]$/.test(key)) {
         const list = st.pieces.filter((p) => p.rotatable || p.movable);
-        if (list.length === 0) return;
+        const idx = Number(key) - 1;
+        if (idx >= 0 && idx < list.length) {
+          e.preventDefault();
+          st.selectedPieceId = list[idx].id;
+          game.onNodeSelected && game.onNodeSelected(list[idx]);
+          ui.syncHUD();
+        }
+      } else if (key === "tab" || key === "arrowright" || key === "arrowleft" || key === "arrowup" || key === "arrowdown") {
         e.preventDefault();
-        const curIdx = list.findIndex((p) => p.id === st.selectedPieceId);
-        const step = key === "arrowleft" || e.shiftKey ? -1 : 1;
-        const nextIdx = curIdx === -1 ? 0 : (curIdx + step + list.length) % list.length;
-        st.selectedPieceId = list[nextIdx].id;
-        ui.syncHUD();
+        const step = (key === "arrowleft" || key === "arrowup" || e.shiftKey) ? -1 : 1;
+        game.cycleNode(step);
       } else if (key === "q" || key === "[") {
         if (st.selectedPieceId) {
           e.preventDefault();
@@ -307,6 +327,7 @@
       canvas.addEventListener("pointercancel", onPointerCancel);
       canvas.addEventListener("pointerleave", onPointerLeave);
       canvas.addEventListener("contextmenu", onContextMenu);
+      canvas.addEventListener("wheel", onWheel, { passive: false });
       root.addEventListener("keydown", onKeyDown);
     }
 
@@ -319,6 +340,7 @@
       canvas.removeEventListener("pointercancel", onPointerCancel);
       canvas.removeEventListener("pointerleave", onPointerLeave);
       canvas.removeEventListener("contextmenu", onContextMenu);
+      canvas.removeEventListener("wheel", onWheel);
       root.removeEventListener("keydown", onKeyDown);
     }
 
