@@ -73,9 +73,9 @@
     {
       id: "crown-master",
       title: "Crown of Catoptrics",
-      desc: "Awaken all 18 sanctuary chambers.",
+      desc: "Awaken all 20 sanctuary chambers.",
       icon: "♛",
-      check: (ctx) => ctx.cleared >= 18
+      check: (ctx) => ctx.cleared >= 20
     }
   ];
 

@@ -1,5 +1,5 @@
 {
-  "totalChambers": 18,
+  "totalChambers": 20,
   "zones": {
     "shallows": "Chambers I-VI (Sunlit Shallows)",
     "lagoon": "Chambers VII-XII (Prismatic Lagoon)",
@@ -251,6 +251,34 @@
       "zone": "abyss",
       "grid": "10x7",
       "par": 8,
+      "beacons": 3,
+      "pearls": 2,
+      "relays": 2,
+      "spores": 1,
+      "valves": 1,
+      "hasToolkit": true
+    },
+    {
+      "number": 19,
+      "id": "tidal-gauntlet",
+      "name": "Tidal Gauntlet",
+      "zone": "abyss",
+      "grid": "10x7",
+      "par": 7,
+      "beacons": 3,
+      "pearls": 2,
+      "relays": 0,
+      "spores": 0,
+      "valves": 0,
+      "hasToolkit": false
+    },
+    {
+      "number": 20,
+      "id": "leviathan-prism",
+      "name": "Leviathan Prism",
+      "zone": "abyss",
+      "grid": "10x7",
+      "par": 7,
       "beacons": 3,
       "pearls": 2,
       "relays": 2,

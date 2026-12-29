@@ -218,10 +218,11 @@
       ]
     },
 
-    /* 6. Sea-Glass Sanctuary — introduces Coral & Aqua filters */
+    /* 6. Sea-Glass Sanctuary — introduces Coral & Aqua filters + calcifying barrier */
     {
       id: "sea-glass-sanctuary",
       name: "Sea-Glass Sanctuary",
+      tideShift: true,
       tip: "Sea-glass lenses tint sunlight into Coral (◆) and Aqua (●) beams.",
       cols: 8,
       rows: 6,
@@ -233,6 +234,9 @@
       ],
       walls: [
         { x: 6, y: 2 }, { x: 1, y: 5 }
+      ],
+      tideBarriers: [
+        { id: "tb6", x: 2, y: 4, offset: 2, period: 16, warn: 3, active: 5 }
       ],
       filters: [
         { x: 5, y: 0, color: "coral" },
@@ -787,6 +791,125 @@
         { id: "m2", x: 1, y: 5, orient: 1 },
         { id: "s3", x: 7, y: 1, orient: 1 },
         { id: "stk_s1", type: "splitter", x: 7, y: 5, orient: 3 }
+      ]
+    },
+
+    /* 19. Tidal Gauntlet — dual beams, 4 nodes, 3 receivers, tide shift & alternating barriers */
+    {
+      id: "tidal-gauntlet",
+      name: "Tidal Gauntlet",
+      zone: "abyss",
+      tideShift: true,
+      tip: "Split Coral & Aqua streams into 3 receivers while outpacing calcifying barriers!",
+      cols: 10,
+      rows: 7,
+      par: 7,
+      emitters: [
+        { id: "e1", x: 0, y: 2, dir: 0, color: "sun" },
+        { id: "e2", x: 0, y: 5, dir: 0, color: "sun" }
+      ],
+      beacons: [
+        { id: "b1", x: 9, y: 1, color: "coral" },
+        { id: "b2", x: 9, y: 5, color: "aqua" },
+        { id: "b3", x: 6, y: 3, color: "orchid" }
+      ],
+      walls: [
+        { x: 5, y: 0 }, { x: 5, y: 6 }, { x: 8, y: 3 }
+      ],
+      tideBarriers: [
+        { id: "tb1", x: 5, y: 3, offset: 0, period: 14, warn: 3, active: 5 },
+        { id: "tb2", x: 7, y: 3, offset: 7, period: 14, warn: 3, active: 5 }
+      ],
+      filters: [
+        { x: 2, y: 2, color: "coral" },
+        { x: 2, y: 5, color: "aqua" }
+      ],
+      portals: [],
+      switches: [],
+      gates: [],
+      relays: [],
+      spores: [],
+      valves: [],
+      pearls: [
+        { id: "p1", x: 7, y: 1 },
+        { id: "p2", x: 7, y: 5 }
+      ],
+      sockets: [],
+      pieces: [
+        { id: "m1", type: "mirror", x: 4, y: 2, orient: 1, rotatable: true, movable: false },
+        { id: "m2", type: "mirror", x: 4, y: 1, orient: 0, rotatable: true, movable: false },
+        { id: "s1", type: "splitter", x: 6, y: 1, orient: 2, rotatable: true, movable: false },
+        { id: "s2", type: "splitter", x: 6, y: 5, orient: 0, rotatable: true, movable: false }
+      ],
+      solution: [
+        { id: "m1", x: 4, y: 2, orient: 3 },
+        { id: "m2", x: 4, y: 1, orient: 3 },
+        { id: "s1", x: 6, y: 1, orient: 1 },
+        { id: "s2", x: 6, y: 5, orient: 3 }
+      ]
+    },
+
+    /* 20. Leviathan Prism — Grand 20-Chamber Finale */
+    {
+      id: "leviathan-prism",
+      name: "Leviathan Prism",
+      zone: "abyss",
+      tideShift: true,
+      beamRange: 8,
+      tip: "Deploy your movable reflector, recharge with relays, and dodge 3 tide barriers!",
+      cols: 10,
+      rows: 7,
+      par: 7,
+      emitters: [{ id: "e1", x: 0, y: 3, dir: 0, color: "sun" }],
+      beacons: [
+        { id: "b1", x: 9, y: 3, color: "sun" },
+        { id: "b2", x: 9, y: 1, color: "coral" },
+        { id: "b3", x: 9, y: 5, color: "aqua" }
+      ],
+      walls: [
+        { x: 0, y: 0 }, { x: 0, y: 6 }, { x: 5, y: 0 }, { x: 5, y: 6 }
+      ],
+      tideBarriers: [
+        { id: "tb1", x: 3, y: 2, offset: 0, period: 15, warn: 3, active: 5 },
+        { id: "tb2", x: 4, y: 4, offset: 5, period: 15, warn: 3, active: 5 },
+        { id: "tb3", x: 8, y: 2, offset: 10, period: 15, warn: 3, active: 5 }
+      ],
+      filters: [
+        { x: 4, y: 1, color: "coral" },
+        { x: 7, y: 5, color: "aqua" }
+      ],
+      portals: [],
+      switches: [],
+      gates: [],
+      relays: [
+        { id: "r1", x: 4, y: 3 },
+        { id: "r2", x: 6, y: 1 }
+      ],
+      spores: [
+        { id: "sp1", x: 7, y: 1, color: "coral" }
+      ],
+      valves: [
+        { x: 8, y: 3, dir: 0 }
+      ],
+      pearls: [
+        { id: "p1", x: 8, y: 1 },
+        { id: "p2", x: 8, y: 5 }
+      ],
+      sockets: [
+        { x: 2, y: 1 }, { x: 2, y: 5 }
+      ],
+      inventory: { mirror: 0, splitter: 0 },
+      pieces: [
+        { id: "s1", type: "splitter", x: 2, y: 3, orient: 0, rotatable: true, movable: false },
+        { id: "s2", type: "splitter", x: 6, y: 3, orient: 3, rotatable: true, movable: false },
+        { id: "m1", type: "mirror", x: 2, y: 5, orient: 1, rotatable: true, movable: true },
+        { id: "m2", type: "mirror", x: 6, y: 5, orient: 0, rotatable: true, movable: false }
+      ],
+      solution: [
+        { id: "s1", x: 2, y: 3, orient: 3 },
+        { id: "s2", x: 6, y: 3, orient: 1 },
+        { id: "m1", x: 2, y: 1, orient: 3 },
+        { id: "m2", x: 6, y: 5, orient: 1 }
       ]
     }
   ];

@@ -149,7 +149,7 @@
     abyss: {
       id: "abyss",
       name: "Twilight Abyss",
-      subtitle: "Chambers XIII–XVIII",
+      subtitle: "Chambers XIII–XX",
       top: "#1b3366",
       mid: "#111f48",
       low: "#09112b",
