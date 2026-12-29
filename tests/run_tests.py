@@ -528,7 +528,18 @@ def test_optics_v2_edge_cases():
         {"id": "m2", "type": "mirror", "x": 4, "y": 1, "orient": 2},
     ]
     trace_level(loop_lvl, loop_pieces)
-    print("[PASS] Optics v2 edge cases (relay, fade, valve, spore, pinch, loop)")
+    # Active calcifying tide barrier blocks light; open barrier passes light
+    tb_lvl = {
+        "cols": 5, "rows": 3,
+        "emitters": [{"id": "e1", "x": 0, "y": 1, "dir": 0, "color": "sun"}],
+        "beacons": [{"id": "b1", "x": 4, "y": 1, "color": "sun"}],
+        "tideBarriers": [{"id": "tb1", "x": 2, "y": 1}],
+    }
+    lit_tb_open, *_ = trace_pass(tb_lvl, [], set(), set(), set())
+    lit_tb_closed, *_ = trace_pass(tb_lvl, [], set(), set(), {"tb1"})
+    assert lit_tb_open == {"b1"} and not lit_tb_closed
+
+    print("[PASS] Optics v2 edge cases (relay, fade, valve, spore, pinch, loop, tideBarrier)")
 
 
 def test_modules_and_cleanliness():

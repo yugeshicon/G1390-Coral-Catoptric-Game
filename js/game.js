@@ -27,6 +27,8 @@
     let prevActiveSwitches = new Set();
     let prevPurifiedSpores = new Set();
     let prevHitRelays = new Set();
+    let prevActiveBarriers = new Set();
+    let prevWarningBarriers = new Set();
 
     function spawnRipple(gx, gy, rgba, radius) {
       if (store.state.save.settings.reducedMotion) return;
@@ -321,15 +323,17 @@
         st.activeModal = null;
         st.paused = false;
 
+        prevActiveSwitches = new Set();
+        prevPurifiedSpores = new Set();
+        prevHitRelays = new Set();
+        prevActiveBarriers = new Set();
+        prevWarningBarriers = new Set();
+        st.activeBarriers = new Set();
+        st.barrierStates = {};
         if (tide) {
           tide.reset();
           st.tide = tide.getState();
         }
-        prevLitBeacons = new Set();
-        prevHitPearls = new Set();
-        prevActiveSwitches = new Set();
-        prevPurifiedSpores = new Set();
-        prevHitRelays = new Set();
         audio.setZone(getZoneForLevel(safeIdx, lvl));
 
         this.retrace(true);
@@ -367,7 +371,9 @@
       retrace(silent) {
         const st = store.state;
         if (!st.level) return;
-        st.optics = CC.Optics.traceLevel(st.level, st.pieces);
+        st.optics = CC.Optics.traceLevel(st.level, st.pieces, {
+          activeBarriers: st.activeBarriers || new Set()
+        });
 
         const lit = st.optics.litBeacons;
         const pearls = st.optics.hitPearls;
@@ -503,9 +509,12 @@
         const lvl = st.level;
         if (!lvl) return true;
         const hit = (arr) => (arr || []).some((it) => it.x === x && it.y === y);
+        const blockedByBarrier = (lvl.tideBarriers || []).some(
+          (tb) => tb.x === x && tb.y === y && st.activeBarriers && st.activeBarriers.has(tb.id)
+        );
         return hit(lvl.walls) || hit(lvl.emitters) || hit(lvl.beacons) || hit(lvl.filters) ||
           hit(lvl.portals) || hit(lvl.gates) || hit(lvl.switches) || hit(lvl.relays) ||
-          hit(lvl.spores) || hit(lvl.valves) || hit(st.pieces);
+          hit(lvl.spores) || hit(lvl.valves) || hit(st.pieces) || blockedByBarrier;
       },
 
       selectStock(type) {
@@ -751,6 +760,34 @@
         } else if (tideHudTick >= 0.4) {
           tideHudTick = 0;
           ui.syncHUD();
+        }
+
+        // Evaluate live calcifying tide barrier states (open -> warning -> active)
+        const curLvl = store.state.level;
+        if (CC.Tide && CC.Tide.computeBarrierStates && curLvl && (curLvl.tideBarriers || []).length > 0 && !store.state.levelWon) {
+          const bRes = CC.Tide.computeBarrierStates(curLvl.tideBarriers, store.state.levelElapsed || 0);
+          store.state.barrierStates = bRes.states;
+          store.state.activeBarriers = bRes.activeIds;
+
+          let activeChanged = bRes.activeIds.size !== prevActiveBarriers.size;
+          if (!activeChanged) {
+            for (const id of bRes.activeIds) {
+              if (!prevActiveBarriers.has(id)) { activeChanged = true; break; }
+            }
+          }
+          for (const wid of bRes.warningIds) {
+            if (!prevWarningBarriers.has(wid)) {
+              audio.playTideWarning();
+              ui.showToast("Warning: Tide barrier calcifying soon — find another path!", 2600);
+              break;
+            }
+          }
+          prevWarningBarriers = new Set(bRes.warningIds);
+          if (activeChanged) {
+            prevActiveBarriers = new Set(bRes.activeIds);
+            api.retrace(false);
+            ui.syncHUD();
+          }
         }
       }
       if (store.state.screen === "endless" && endless) {

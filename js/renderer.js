@@ -921,6 +921,89 @@
       });
     }
 
+    function drawTideBarriers(barriers, barrierStates, time) {
+      const cs = layout.cellSize;
+      (barriers || []).forEach((tb) => {
+        const c = cellCenter(tb.x, tb.y);
+        const info = barrierStates && barrierStates[tb.id] ? barrierStates[tb.id] : { status: "open", timeLeft: 0 };
+        const r = cs * 0.41;
+
+        ctx.save();
+        ctx.translate(c.x, c.y);
+
+        if (info.status === "open") {
+          // Faint receding calcification outline
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+          ctx.setLineDash([4, 6]);
+          ctx.strokeStyle = "rgba(255, 198, 220, 0.24)";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (info.status === "warning") {
+          // High-visibility pulsing amber/pink pre-calcification warning!
+          const pulse = 0.55 + Math.sin(time * 10) * 0.45;
+          const wg = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.35);
+          wg.addColorStop(0, `rgba(255, 186, 86, ${0.32 * pulse})`);
+          wg.addColorStop(1, "rgba(255, 102, 138, 0)");
+          ctx.fillStyle = wg;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.35, 0, Math.PI * 2);
+          ctx.fill();
+
+          roundRectPath(-r * 0.84, -r * 0.84, r * 1.68, r * 1.68, 10);
+          ctx.strokeStyle = `rgba(255, 206, 98, ${0.65 + pulse * 0.35})`;
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([6, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = "#fff3c4";
+          ctx.font = `700 ${Math.max(10, Math.round(cs * 0.17))}px ${UI_FONT}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(`! ${info.timeLeft}s`, 0, 0);
+        } else {
+          // Hardened glowing calcified coral tide barrier (blocks light & mirrors!)
+          const glow = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.38);
+          glow.addColorStop(0, "rgba(255, 166, 204, 0.42)");
+          glow.addColorStop(1, "rgba(255, 166, 204, 0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.38, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#e6d8e4";
+          ctx.strokeStyle = "#ff8ab8";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let i = 0; i < 12; i++) {
+            const rad = i % 2 === 0 ? r * 0.96 : r * 0.72;
+            const a = (i / 12) * Math.PI * 2 + 0.15;
+            const px = Math.cos(a) * rad;
+            const py = Math.sin(a) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Crossed calcification ridges
+          ctx.strokeStyle = "rgba(86, 42, 74, 0.48)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.42, -r * 0.28);
+          ctx.lineTo(r * 0.36, r * 0.32);
+          ctx.moveTo(r * 0.38, -r * 0.24);
+          ctx.lineTo(-r * 0.34, r * 0.34);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      });
+    }
+
     function drawGates(gates, optics, time) {
       const cs = layout.cellSize;
       (gates || []).forEach((g) => {
@@ -1878,6 +1961,7 @@
       drawPortals(activeLevel.portals, activeOptics, reduced ? 0 : time);
       drawSwitches(activeLevel.switches, activeOptics, reduced ? 0 : time);
       drawGates(activeLevel.gates, activeOptics, reduced ? 0 : time);
+      drawTideBarriers(activeLevel.tideBarriers, isDemo ? null : state.barrierStates, reduced ? 0 : time);
       drawValves(activeLevel.valves, activeOptics, reduced ? 0 : time);
       drawFilters(activeLevel.filters, activeOptics);
       drawRelays(activeLevel.relays, activeOptics, reduced ? 0 : time);

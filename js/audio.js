@@ -164,6 +164,11 @@
         tone(activeScale[6] || 587.33, { duration: 0.32, volume: 0.09, type: "sine", delay: 0.06 });
       },
 
+      playTideWarning() {
+        tone(340, { duration: 0.14, volume: 0.08, type: "triangle", endFreq: 280 });
+        tone(340, { duration: 0.16, volume: 0.08, type: "triangle", delay: 0.16, endFreq: 260 });
+      },
+
       playRelayBoost() {
         tone(activeScale[4] || 440, { duration: 0.26, volume: 0.09, type: "sine", endFreq: (activeScale[7] || 659) * 1.25 });
         tone(activeScale[6] || 587.33, { duration: 0.24, volume: 0.06, type: "triangle", delay: 0.04 });
