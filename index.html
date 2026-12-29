@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Coral Catoptric — Underwater Light &amp; Mirror Puzzle</title>
+  <meta name="description" content="Bend sunlight through living nacre mirrors, prismatic splitters, sea-glass filters, and nautilus portals to awaken a sunken coral sanctuary." />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app" data-screen="title">
+    <!-- Full-viewport live animated canvas -->
+    <canvas id="game-canvas" aria-label="Coral Catoptric puzzle board"></canvas>
+
+    <!-- Accessible live announcements -->
+    <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Subtle toast feedback -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- ======================== TITLE OVERLAY ======================== -->
+    <section id="screen-title" class="screen screen-title" aria-label="Title screen">
+      <div class="title-card">
+        <div class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="56" height="56">
+            <defs>
+              <linearGradient id="crestGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffe7a3" />
+                <stop offset="50%" stop-color="#5ce1e6" />
+                <stop offset="100%" stop-color="#ff7a90" />
+              </linearGradient>
+            </defs>
+            <polygon points="32,6 54,32 32,58 10,32" fill="none" stroke="url(#crestGrad)" stroke-width="2.5" />
+            <circle cx="32" cy="32" r="8" fill="#fff4d6" opacity="0.92" />
+            <line x1="6" y1="32" x2="24" y2="32" stroke="#ffe7a3" stroke-width="2.5" stroke-linecap="round" />
+            <line x1="32" y1="32" x2="54" y2="14" stroke="#5ce1e6" stroke-width="2.5" stroke-linecap="round" />
+            <line x1="32" y1="32" x2="52" y2="50" stroke="#ff7a90" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+        </div>
+        <p class="eyebrow">SUNKEN OBSERVATORY</p>
+        <h1 class="game-title">Coral Catoptric</h1>
+        <p class="game-subtitle">Bend living sunlight through nacre mirrors, sea-glass filters, and tidal portals to awaken the reef.</p>
+
+        <div class="title-actions">
+          <button id="btn-play" class="btn btn-primary btn-lg" type="button">Play</button>
+          <button id="btn-continue" class="btn btn-secondary btn-lg" type="button" hidden>Continue</button>
+          <div class="title-sub-actions">
+            <button id="btn-title-levels" class="btn btn-ghost" type="button">Levels</button>
+            <button id="btn-title-help" class="btn btn-ghost" type="button">How to Play</button>
+            <button id="btn-title-settings" class="btn btn-ghost" type="button">Settings</button>
+          </div>
+        </div>
+
+        <div class="title-meta" id="title-meta">
+          <span id="title-progress-text">0 / 12 Beacons Restored</span>
+          <span class="dot-sep" aria-hidden="true">•</span>
+          <span id="title-pearls-text">0 / 36 Pearls</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== GAMEPLAY HUD ======================== -->
+    <header id="hud-top" class="hud hud-top" hidden aria-label="Level controls">
+      <div class="hud-group hud-left">
+        <button id="btn-hud-menu" class="icon-btn" type="button" title="Pause &amp; Menu (Esc)" aria-label="Pause and Menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
+        </button>
+        <button id="btn-hud-levels" class="icon-btn" type="button" title="Level Select" aria-label="Level Select">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/></svg>
+        </button>
+        <div class="level-heading">
+          <span id="hud-level-badge" class="level-badge">I</span>
+          <div class="level-titles">
+            <span id="hud-level-name" class="level-name">First Caustic</span>
+            <span id="hud-level-tip" class="level-tip">Click mirrors to rotate sunlight into the beacon</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center" aria-label="Puzzle status">
+        <div class="stat-pill" title="Lit beacons">
+          <span class="stat-icon icon-beacon" aria-hidden="true"></span>
+          <span id="hud-beacons">0 / 1</span>
+        </div>
+        <div class="stat-pill" title="Collected bonus pearls">
+          <span class="stat-icon icon-pearl" aria-hidden="true"></span>
+          <span id="hud-pearls">0 / 1</span>
+        </div>
+        <div class="stat-pill" title="Moves taken / Par moves">
+          <span class="stat-label">Moves</span>
+          <strong id="hud-moves">0</strong>
+          <span class="stat-par">/ <span id="hud-par">2</span></span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <button id="btn-audio" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound" aria-pressed="true">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z"/></svg>
+        </button>
+        <button id="btn-hud-help" class="icon-btn" type="button" title="How to Play" aria-label="How to Play">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2v2zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41a2 2 0 1 0-4 0H8a4 4 0 0 1 8 0c0 .88-.36 1.68-.93 2.25z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <footer id="hud-bottom" class="hud hud-bottom" hidden aria-label="Puzzle tools">
+      <div class="tool-bar">
+        <button id="btn-undo" class="btn btn-tool" type="button" title="Undo (Z)" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+          <span>Undo</span>
+        </button>
+        <button id="btn-redo" class="btn btn-tool" type="button" title="Redo (Y)" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>
+          <span>Redo</span>
+        </button>
+        <button id="btn-rotate-ccw" class="btn btn-tool" type="button" title="Rotate selected counter-clockwise (Q)" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7.11 8.53 5.7 7.11C4.8 8.27 4.24 9.61 4.07 11h2.02c.14-.87.49-1.72 1.02-2.47zM6.09 13H4.07c.17 1.39.72 2.73 1.62 3.89l1.41-1.42c-.52-.75-.87-1.59-1.01-2.47zm1.01 5.32c1.16.9 2.51 1.44 3.9 1.61V17.9c-.87-.15-1.71-.49-2.46-1.03L7.1 18.32zM13 4.07V1L8.45 5.55 13 10V6.09c2.84.48 5 2.94 5 5.91s-2.16 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93s-3.05-7.44-7-7.93z"/></svg>
+          <span>-45°</span>
+        </button>
+        <button id="btn-rotate-cw" class="btn btn-tool" type="button" title="Rotate selected clockwise (E)" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M15.55 5.55 11 1v3.07C7.06 4.56 4 7.92 4 12s3.05 7.44 7 7.93v-2.02c-2.84-.48-5-2.94-5-5.91s2.16-5.43 5-5.91V10l4.55-4.45zM19.93 11c-.17-1.39-.72-2.73-1.62-3.89l-1.42 1.42c.54.75.88 1.6 1.02 2.47h2.02zM13 17.9v2.02c1.39-.17 2.74-.71 3.9-1.61l-1.44-1.44c-.75.54-1.59.89-2.46 1.03zm3.89-2.42 1.42 1.41c.9-1.16 1.45-2.5 1.62-3.89h-2.02c-.14.87-.48 1.72-1.02 2.48z"/></svg>
+          <span>+45°</span>
+        </button>
+        <button id="btn-hint" class="btn btn-tool btn-hint" type="button" title="Show Hint (H)">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
+          <span>Hint</span>
+        </button>
+        <button id="btn-reset" class="btn btn-tool" type="button" title="Reset Level (R)">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+          <span>Reset</span>
+        </button>
+      </div>
+      <div class="controls-hint" aria-hidden="true">
+        <span>Click: Rotate CW</span>
+        <span>Right-click / Shift+Click: CCW</span>
+        <span>Drag: Move pearl-ring pieces</span>
+      </div>
+    </footer>
+
+    <!-- ======================== LEVEL SELECT ======================== -->
+    <section id="modal-levels" class="modal" role="dialog" aria-modal="true" aria-labelledby="levels-title" hidden>
+      <div class="modal-panel modal-wide">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">SANCTUARY CHART</p>
+            <h2 id="levels-title">Select a Chamber</h2>
+          </div>
+          <button class="icon-btn modal-close" type="button" data-close="modal-levels" aria-label="Close level select">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div id="levels-grid" class="levels-grid"></div>
+        <div class="modal-footer-meta">
+          <span id="levels-summary">0 of 12 chambers awakened</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== PAUSE / MENU ======================== -->
+    <section id="modal-pause" class="modal" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div class="modal-panel modal-compact">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">PAUSED</p>
+            <h2 id="pause-title">Sanctuary Menu</h2>
+          </div>
+          <button class="icon-btn modal-close" type="button" data-close="modal-pause" aria-label="Resume game">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="stack-actions">
+          <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+          <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart Chamber</button>
+          <button id="btn-pause-levels" class="btn btn-secondary" type="button">Level Select</button>
+          <button id="btn-pause-settings" class="btn btn-ghost" type="button">Settings</button>
+          <button id="btn-pause-help" class="btn btn-ghost" type="button">How to Play</button>
+          <button id="btn-pause-title" class="btn btn-ghost" type="button">Return to Title</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== HOW TO PLAY ======================== -->
+    <section id="modal-help" class="modal" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+      <div class="modal-panel modal-wide">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">OPTICAL GUIDE</p>
+            <h2 id="help-title">How to Play</h2>
+          </div>
+          <button class="icon-btn modal-close" type="button" data-close="modal-help" aria-label="Close guide">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="help-grid">
+          <div class="help-card">
+            <h3>Nacre Mirror</h3>
+            <p>Click to rotate 45° clockwise; right-click or Shift+click for counter-clockwise. Both polished faces reflect beams accurately.</p>
+          </div>
+          <div class="help-card">
+            <h3>Pearl Socket Pieces</h3>
+            <p>Pieces ringed with a glowing pearl halo can be dragged onto any empty socket ring on the seabed, then rotated into place.</p>
+          </div>
+          <div class="help-card">
+            <h3>Prismatic Splitter</h3>
+            <p>Lets a ray pass straight through <em>and</em> reflects a twin perpendicular ray from its angled crystal plane.</p>
+          </div>
+          <div class="help-card">
+            <h3>Sea-Glass Filters &amp; Orchid Mix</h3>
+            <p>Filters tint sunlight into <strong>Coral</strong> (◆) or <strong>Aqua</strong> (●). Combine Coral + Aqua beams at an <strong>Orchid</strong> (✦) beacon to awaken it!</p>
+          </div>
+          <div class="help-card">
+            <h3>Nautilus Portals</h3>
+            <p>Linked tide-pool portals teleport any beam instantaneously to their twin while preserving its direction and color.</p>
+          </div>
+          <div class="help-card">
+            <h3>Switch &amp; Shell Gate</h3>
+            <p>Light a glowing pressure switch to open its matching shell gate so other rays can flow through.</p>
+          </div>
+        </div>
+        <div class="shortcut-strip">
+          <span><kbd>Click</kbd> Rotate +45°</span>
+          <span><kbd>Right-click</kbd> / <kbd>Q</kbd> -45°</span>
+          <span><kbd>Drag</kbd> Move piece</span>
+          <span><kbd>Z</kbd> Undo</span>
+          <span><kbd>H</kbd> Hint</span>
+          <span><kbd>R</kbd> Reset</span>
+          <span><kbd>M</kbd> Mute</span>
+          <span><kbd>Esc</kbd> Pause</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== SETTINGS ======================== -->
+    <section id="modal-settings" class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+      <div class="modal-panel modal-compact">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">PREFERENCES</p>
+            <h2 id="settings-title">Settings</h2>
+          </div>
+          <button class="icon-btn modal-close" type="button" data-close="modal-settings" aria-label="Close settings">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>
+              <strong>Sound Effects</strong>
+              <small>Glass harp chimes and beacon harmonics</small>
+            </span>
+            <input id="opt-sfx" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>
+              <strong>Ocean Ambience</strong>
+              <small>Gentle sunlit underwater shimmer</small>
+            </span>
+            <input id="opt-ambience" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>
+              <strong>Reduced Motion</strong>
+              <small>Calm water caustics and instant piece snaps</small>
+            </span>
+            <input id="opt-reduced-motion" type="checkbox" />
+          </label>
+          <label class="setting-row">
+            <span>
+              <strong>Angle Guides</strong>
+              <small>Show subtle compass ticks around rotatable pieces</small>
+            </span>
+            <input id="opt-guides" type="checkbox" checked />
+          </label>
+        </div>
+        <div class="danger-zone">
+          <button id="btn-reset-progress" class="btn btn-danger-ghost" type="button">Reset Saved Progress</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== LEVEL COMPLETE ======================== -->
+    <section id="modal-complete" class="modal" role="dialog" aria-modal="true" aria-labelledby="complete-title" hidden>
+      <div class="modal-panel modal-compact complete-panel">
+        <p class="eyebrow" id="complete-eyebrow">CHAMBER AWAKENED</p>
+        <h2 id="complete-title">First Caustic</h2>
+        <div class="pearl-awards" id="complete-pearls" aria-label="Pearls earned">
+          <span class="award-pearl"></span>
+          <span class="award-pearl"></span>
+          <span class="award-pearl"></span>
+        </div>
+        <div class="complete-stats">
+          <div class="complete-stat">
+            <span>Moves</span>
+            <strong id="complete-moves">0</strong>
+          </div>
+          <div class="complete-stat">
+            <span>Par</span>
+            <strong id="complete-par">0</strong>
+          </div>
+          <div class="complete-stat">
+            <span>Best</span>
+            <strong id="complete-best">0</strong>
+          </div>
+        </div>
+        <p class="complete-note" id="complete-note">Collect every golden pearl and match par for a radiant crown.</p>
+        <div class="stack-actions">
+          <button id="btn-next-level" class="btn btn-primary" type="button">Next Chamber</button>
+          <button id="btn-replay-level" class="btn btn-secondary" type="button">Replay</button>
+          <button id="btn-complete-levels" class="btn btn-ghost" type="button">Level Select</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== VICTORY ======================== -->
+    <section id="modal-victory" class="modal" role="dialog" aria-modal="true" aria-labelledby="victory-title" hidden>
+      <div class="modal-panel modal-compact complete-panel">
+        <p class="eyebrow">SANCTUARY RESTORED</p>
+        <h2 id="victory-title">Crown of Catoptrics</h2>
+        <p class="complete-note">Every beacon across the sunken observatory gleams once more. Sunlight flows freely down to the deep reef.</p>
+        <div class="complete-stats">
+          <div class="complete-stat">
+            <span>Chambers</span>
+            <strong id="victory-levels">12 / 12</strong>
+          </div>
+          <div class="complete-stat">
+            <span>Pearls</span>
+            <strong id="victory-pearls">36 / 36</strong>
+          </div>
+        </div>
+        <div class="stack-actions">
+          <button id="btn-victory-levels" class="btn btn-primary" type="button">Explore Chambers</button>
+          <button id="btn-victory-title" class="btn btn-ghost" type="button">Return to Title</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/optics.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

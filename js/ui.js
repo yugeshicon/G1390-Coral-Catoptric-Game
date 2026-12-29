@@ -1,0 +1,283 @@
+/* ==========================================================================
+   Coral Catoptric — UI Controller (Phase 1 baseline)
+   ========================================================================== */
+(function (root) {
+  "use strict";
+  const CC = (root.CoralCatoptric = root.CoralCatoptric || {});
+  const { toRoman } = CC.CONFIG;
+
+  function createUI(store, game) {
+    const el = (id) => document.getElementById(id);
+    const app = el("app");
+    const screenTitle = el("screen-title");
+    const hudTop = el("hud-top");
+    const hudBottom = el("hud-bottom");
+    const toastEl = el("toast");
+    const srEl = el("sr-announcer");
+    let toastTimer = null;
+
+    const modals = {
+      levels: el("modal-levels"),
+      pause: el("modal-pause"),
+      help: el("modal-help"),
+      settings: el("modal-settings"),
+      complete: el("modal-complete"),
+      victory: el("modal-victory")
+    };
+
+    function announce(text) {
+      if (!srEl) return;
+      srEl.textContent = "";
+      setTimeout(() => { srEl.textContent = text; }, 10);
+    }
+
+    function showToast(text, duration) {
+      if (!toastEl) return;
+      toastEl.textContent = text;
+      toastEl.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.hidden = true; }, duration || 2200);
+    }
+
+    function renderLevelsGrid() {
+      const grid = el("levels-grid");
+      if (!grid) return;
+      grid.innerHTML = "";
+      const levels = CC.LEVELS || [];
+      const unlocked = store.state.save.unlockedCount;
+      const completed = store.state.save.completed;
+
+      levels.forEach((lvl, idx) => {
+        const btn = document.createElement("button");
+        const done = completed[lvl.id];
+        const isLocked = idx + 1 > unlocked;
+        btn.type = "button";
+        btn.className = "level-tile" +
+          (done ? " is-completed" : "") +
+          (idx === store.state.levelIndex && store.state.screen === "playing" ? " is-current" : "");
+        btn.disabled = isLocked;
+
+        const pearlsHtml = [0, 1, 2].map((p) =>
+          `<span class="mini-pearl${done && done.pearls > p ? " is-earned" : ""}"></span>`
+        ).join("");
+
+        btn.innerHTML = `
+          <div class="level-tile-top">
+            <span class="level-tile-num">${toRoman(idx + 1)}</span>
+            <span class="mini-pearls">${isLocked ? "🔒" : pearlsHtml}</span>
+          </div>
+          <span class="level-tile-name">${lvl.name}</span>
+          <span class="level-tile-meta">${isLocked ? "Locked" : (done ? `Best ${done.bestMoves} / Par ${lvl.par}` : `Par ${lvl.par}`)}</span>
+        `;
+        btn.addEventListener("click", () => {
+          closeAllModals();
+          game.startLevel(idx);
+        });
+        grid.appendChild(btn);
+      });
+
+      const stats = store.getCompletedStats(levels.length);
+      const summary = el("levels-summary");
+      if (summary) summary.textContent = `${stats.cleared} of ${stats.totalLevels} chambers awakened • ${stats.totalPearls} / ${stats.maxPearls} pearls`;
+    }
+
+    function openModal(name) {
+      Object.entries(modals).forEach(([k, node]) => {
+        if (node) node.hidden = k !== name;
+      });
+      store.state.activeModal = name;
+      store.state.paused = name !== null;
+      if (name === "levels") renderLevelsGrid();
+      if (name === "settings") syncSettingsInputs();
+    }
+
+    function closeAllModals() {
+      Object.values(modals).forEach((node) => { if (node) node.hidden = true; });
+      store.state.activeModal = null;
+      store.state.paused = false;
+    }
+
+    function syncSettingsInputs() {
+      const s = store.state.save.settings;
+      el("opt-sfx").checked = !!s.sfx;
+      el("opt-ambience").checked = !!s.ambience;
+      el("opt-reduced-motion").checked = !!s.reducedMotion;
+      el("opt-guides").checked = !!s.guides;
+      const audioBtn = el("btn-audio");
+      const soundOn = !!(s.sfx || s.ambience);
+      audioBtn.setAttribute("aria-pressed", String(soundOn));
+    }
+
+    function syncScreen() {
+      const isPlaying = store.state.screen === "playing";
+      app.dataset.screen = store.state.screen;
+      screenTitle.hidden = isPlaying;
+      hudTop.hidden = !isPlaying;
+      hudBottom.hidden = !isPlaying;
+
+      const stats = store.getCompletedStats();
+      el("title-progress-text").textContent = `${stats.cleared} / ${stats.totalLevels} Chambers Restored`;
+      el("title-pearls-text").textContent = `${stats.totalPearls} / ${stats.maxPearls} Pearls`;
+
+      const hasProgress = stats.cleared > 0 || store.state.save.lastLevelIndex > 0;
+      el("btn-continue").hidden = !hasProgress;
+      syncSettingsInputs();
+    }
+
+    function syncHUD() {
+      const st = store.state;
+      const lvl = st.level;
+      if (!lvl) return;
+      el("hud-level-badge").textContent = toRoman(st.levelIndex + 1);
+      el("hud-level-name").textContent = lvl.name;
+      el("hud-level-tip").textContent = lvl.tip || "";
+      el("hud-moves").textContent = String(st.moves);
+      el("hud-par").textContent = String(lvl.par);
+      const litCount = st.optics ? st.optics.litBeacons.size : 0;
+      el("hud-beacons").textContent = `${litCount} / ${lvl.beacons.length}`;
+      const pCount = st.optics && st.optics.hitPearls ? st.optics.hitPearls.size : 0;
+      el("hud-pearls").textContent = `${pCount} / ${(lvl.pearls || []).length}`;
+      el("btn-undo").disabled = st.undoStack.length === 0;
+      el("btn-redo").disabled = st.redoStack.length === 0;
+
+      const sel = st.pieces.find((p) => p.id === st.selectedPieceId && p.rotatable);
+      el("btn-rotate-ccw").hidden = !sel;
+      el("btn-rotate-cw").hidden = !sel;
+    }
+
+    function showCompleteModal(result) {
+      const st = store.state;
+      const lvl = st.level;
+      el("complete-title").textContent = lvl.name;
+      el("complete-moves").textContent = String(st.moves);
+      el("complete-par").textContent = String(lvl.par);
+      el("complete-best").textContent = String(result.bestMoves);
+
+      const pearls = el("complete-pearls").querySelectorAll(".award-pearl");
+      pearls.forEach((p, idx) => p.classList.toggle("is-earned", idx < result.earned));
+
+      const note = el("complete-note");
+      if (result.earned === 3) {
+        note.textContent = "Radiant mastery — every bonus pearl collected within par.";
+      } else if (!result.allBonus && (lvl.pearls || []).length > 0) {
+        note.textContent = "Sweep sunlight through every golden pearl to claim all three.";
+      } else {
+        note.textContent = `Match or beat par (${lvl.par} moves) for a full triad of pearls.`;
+      }
+
+      const isLast = st.levelIndex >= CC.LEVELS.length - 1;
+      el("btn-next-level").textContent = isLast ? "Finish Sanctuary" : "Next Chamber";
+      openModal("complete");
+    }
+
+    function showVictoryModal() {
+      const stats = store.getCompletedStats();
+      el("victory-levels").textContent = `${stats.cleared} / ${stats.totalLevels}`;
+      el("victory-pearls").textContent = `${stats.totalPearls} / ${stats.maxPearls}`;
+      openModal("victory");
+    }
+
+    function bindEvents() {
+      // Title buttons
+      el("btn-play").addEventListener("click", () => game.startLevel(0));
+      el("btn-continue").addEventListener("click", () => {
+        const idx = Math.min(store.state.save.lastLevelIndex, CC.LEVELS.length - 1);
+        game.startLevel(idx);
+      });
+      el("btn-title-levels").addEventListener("click", () => openModal("levels"));
+      el("btn-title-help").addEventListener("click", () => openModal("help"));
+      el("btn-title-settings").addEventListener("click", () => openModal("settings"));
+
+      // HUD buttons
+      el("btn-hud-menu").addEventListener("click", () => openModal("pause"));
+      el("btn-hud-levels").addEventListener("click", () => openModal("levels"));
+      el("btn-hud-help").addEventListener("click", () => openModal("help"));
+      el("btn-audio").addEventListener("click", () => game.toggleMute());
+      el("btn-undo").addEventListener("click", () => game.undo());
+      el("btn-redo").addEventListener("click", () => game.redo());
+      el("btn-rotate-ccw").addEventListener("click", () => game.rotateSelected(-1));
+      el("btn-rotate-cw").addEventListener("click", () => game.rotateSelected(1));
+      el("btn-hint").addEventListener("click", () => game.showHint());
+      el("btn-reset").addEventListener("click", () => game.resetLevel());
+
+      // Pause buttons
+      el("btn-resume").addEventListener("click", () => closeAllModals());
+      el("btn-pause-restart").addEventListener("click", () => { closeAllModals(); game.resetLevel(); });
+      el("btn-pause-levels").addEventListener("click", () => openModal("levels"));
+      el("btn-pause-settings").addEventListener("click", () => openModal("settings"));
+      el("btn-pause-help").addEventListener("click", () => openModal("help"));
+      el("btn-pause-title").addEventListener("click", () => { closeAllModals(); game.returnToTitle(); });
+
+      // Complete / Victory buttons
+      el("btn-next-level").addEventListener("click", () => game.nextLevel());
+      el("btn-replay-level").addEventListener("click", () => { closeAllModals(); game.resetLevel(); });
+      el("btn-complete-levels").addEventListener("click", () => openModal("levels"));
+      el("btn-victory-levels").addEventListener("click", () => openModal("levels"));
+      el("btn-victory-title").addEventListener("click", () => { closeAllModals(); game.returnToTitle(); });
+
+      // Settings inputs
+      const onSetting = (id, key) => {
+        el(id).addEventListener("change", (e) => {
+          store.updateSettings({ [key]: e.target.checked });
+          game.onSettingsChanged();
+          syncSettingsInputs();
+        });
+      };
+      onSetting("opt-sfx", "sfx");
+      onSetting("opt-ambience", "ambience");
+      onSetting("opt-reduced-motion", "reducedMotion");
+      onSetting("opt-guides", "guides");
+
+      let resetArmed = false;
+      let resetTimer = null;
+      const resetBtn = el("btn-reset-progress");
+      resetBtn.addEventListener("click", () => {
+        if (!resetArmed) {
+          resetArmed = true;
+          resetBtn.textContent = "Click Again to Confirm Reset";
+          clearTimeout(resetTimer);
+          resetTimer = setTimeout(() => {
+            resetArmed = false;
+            resetBtn.textContent = "Reset Saved Progress";
+          }, 3500);
+          return;
+        }
+        resetArmed = false;
+        clearTimeout(resetTimer);
+        resetBtn.textContent = "Reset Saved Progress";
+        store.resetProgress();
+        showToast("Progress reset");
+        syncScreen();
+        if (store.state.activeModal === "levels") renderLevelsGrid();
+        if (store.state.screen === "playing") game.startLevel(0);
+      });
+
+      // Close buttons & backdrop click
+      document.querySelectorAll(".modal-close").forEach((btn) => {
+        btn.addEventListener("click", () => closeAllModals());
+      });
+      Object.values(modals).forEach((modal) => {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal && modal !== modals.complete && modal !== modals.victory) {
+            closeAllModals();
+          }
+        });
+      });
+    }
+
+    bindEvents();
+
+    return {
+      syncScreen,
+      syncHUD,
+      openModal,
+      closeAllModals,
+      showCompleteModal,
+      showVictoryModal,
+      showToast,
+      announce
+    };
+  }
+
+  CC.UI = { createUI };
+})(window);

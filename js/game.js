@@ -1,0 +1,423 @@
+/* ==========================================================================
+   Coral Catoptric — Game Loop, Juice, Hint Engine & Progression
+   ========================================================================== */
+(function (root) {
+  "use strict";
+
+  const CC = (root.CoralCatoptric = root.CoralCatoptric || {});
+  const { COLORS, BEACON_CHARGE_TIME, WIN_DELAY } = CC.CONFIG;
+
+  function boot() {
+    const canvas = document.getElementById("game-canvas");
+    const store = CC.State.createStore();
+    const audio = CC.Audio.createAudio();
+    const renderer = CC.Renderer.createRenderer(canvas);
+    let ui = null;
+
+    let rafId = 0;
+    let lastTime = 0;
+    let elapsed = 0;
+    let prevLitBeacons = new Set();
+    let prevHitPearls = new Set();
+    let prevActiveSwitches = new Set();
+
+    function spawnRipple(gx, gy, rgba, radius) {
+      if (store.state.save.settings.reducedMotion) return;
+      store.state.effects.push({
+        kind: "ripple",
+        gx,
+        gy,
+        rgba: rgba || "255, 226, 148",
+        radius: radius || 1.15,
+        life: 0.65,
+        maxLife: 0.65
+      });
+    }
+
+    function spawnSparks(gx, gy, rgba, count) {
+      if (store.state.save.settings.reducedMotion) return;
+      const pt = renderer.cellCenter(gx, gy);
+      const n = count || 10;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + Math.random() * 0.45;
+        const speed = 38 + Math.random() * 88;
+        store.state.effects.push({
+          kind: "spark",
+          x: pt.x,
+          y: pt.y,
+          vx: Math.cos(a) * speed,
+          vy: Math.sin(a) * speed,
+          r: 2.4 + Math.random() * 2.2,
+          rgba: rgba || "255, 232, 160",
+          life: 0.45 + Math.random() * 0.3,
+          maxLife: 0.75
+        });
+      }
+    }
+
+    function updateEffects(dt) {
+      const fx = store.state.effects;
+      for (let i = fx.length - 1; i >= 0; i--) {
+        const item = fx[i];
+        item.life -= dt;
+        if (item.life <= 0) {
+          fx.splice(i, 1);
+          continue;
+        }
+        if (item.kind === "spark") {
+          item.x += item.vx * dt;
+          item.y += item.vy * dt;
+          item.vx *= 0.94;
+          item.vy *= 0.94;
+        }
+      }
+    }
+
+    function updatePieceInterpolation(dt) {
+      const st = store.state;
+      const instant = !!st.save.settings.reducedMotion;
+      const rate = Math.min(1, dt * 16);
+
+      st.pieces.forEach((p) => {
+        if (st.visualAngles[p.id] === undefined) st.visualAngles[p.id] = p.orient;
+        if (!st.visualPos[p.id]) st.visualPos[p.id] = { x: p.x, y: p.y };
+
+        if (instant) {
+          st.visualAngles[p.id] = p.orient;
+          st.visualPos[p.id].x = p.x;
+          st.visualPos[p.id].y = p.y;
+          return;
+        }
+
+        // Shortest signed angular diff modulo 4 (since mirrors are 180° symmetric)
+        let cur = st.visualAngles[p.id];
+        let diff = ((p.orient - cur) % 4 + 6) % 4 - 2;
+        if (Math.abs(diff) < 0.004) {
+          st.visualAngles[p.id] = p.orient;
+        } else {
+          st.visualAngles[p.id] = cur + diff * rate;
+        }
+
+        const vp = st.visualPos[p.id];
+        vp.x += (p.x - vp.x) * rate;
+        vp.y += (p.y - vp.y) * rate;
+      });
+    }
+
+    function updateBeaconsAndWin(dt) {
+      const st = store.state;
+      if (st.screen !== "playing" || !st.level || st.paused || st.levelWon) return;
+      const beacons = st.level.beacons || [];
+      const optics = st.optics;
+      if (!optics) return;
+
+      let allCharged = beacons.length > 0;
+      beacons.forEach((b) => {
+        const isLit = optics.litBeacons.has(b.id);
+        const cur = st.beaconCharge[b.id] || 0;
+        const speed = 1 / BEACON_CHARGE_TIME;
+        const next = isLit ? Math.min(1, cur + dt * speed) : Math.max(0, cur - dt * speed * 1.4);
+        st.beaconCharge[b.id] = next;
+        if (next < 1) allCharged = false;
+      });
+
+      if (allCharged) {
+        st.winTimer += dt;
+        if (st.winTimer >= WIN_DELAY) {
+          completeCurrentLevel();
+        }
+      } else {
+        st.winTimer = 0;
+      }
+    }
+
+    function completeCurrentLevel() {
+      const st = store.state;
+      if (st.levelWon || !st.level) return;
+      st.levelWon = true;
+
+      const bonusTotal = (st.level.pearls || []).length;
+      const bonusHit = st.optics && st.optics.hitPearls ? st.optics.hitPearls.size : 0;
+      const result = store.recordCompletion(st.level, st.moves, bonusHit, bonusTotal);
+
+      audio.playWin();
+      (st.level.beacons || []).forEach((b) => {
+        const col = COLORS[b.color && b.color !== "any" ? b.color : "sun"] || COLORS.sun;
+        spawnRipple(b.x, b.y, col.rgba, 1.8);
+        spawnSparks(b.x, b.y, col.rgba, 16);
+      });
+
+      ui.syncScreen();
+      ui.syncHUD();
+      ui.showCompleteModal(result);
+      ui.announce(`Chamber awakened! ${result.earned} of 3 pearls earned.`);
+    }
+
+    const api = {
+      unlockAudio() {
+        audio.unlock();
+      },
+
+      playInvalidMove() {
+        audio.playError();
+      },
+
+      startLevel(index) {
+        audio.unlock();
+        const levels = CC.LEVELS || [];
+        const safeIdx = Math.max(0, Math.min(index, levels.length - 1));
+        const lvl = levels[safeIdx];
+        const st = store.state;
+        st.levelIndex = safeIdx;
+        st.level = lvl;
+        st.pieces = store.clonePieces(lvl.pieces);
+        st.sockets = (lvl.sockets || []).map((s) => ({ ...s }));
+        st.visualAngles = {};
+        st.visualPos = {};
+        st.pieces.forEach((p) => {
+          st.visualAngles[p.id] = p.orient;
+          st.visualPos[p.id] = { x: p.x, y: p.y };
+        });
+        st.beaconCharge = {};
+        st.collectedPearls = new Set();
+        st.moves = 0;
+        st.undoStack = [];
+        st.redoStack = [];
+        st.levelWon = false;
+        st.winTimer = 0;
+        st.selectedPieceId = null;
+        st.drag = null;
+        st.hint = null;
+        st.effects = [];
+        st.screen = "playing";
+        st.activeModal = null;
+        st.paused = false;
+
+        prevLitBeacons = new Set();
+        prevHitPearls = new Set();
+        prevActiveSwitches = new Set();
+
+        this.retrace(true);
+        ui.closeAllModals();
+        ui.syncScreen();
+        ui.syncHUD();
+        ui.announce(`Chamber ${safeIdx + 1}: ${lvl.name}`);
+      },
+
+      returnToTitle() {
+        store.state.screen = "title";
+        store.state.paused = false;
+        store.state.activeModal = null;
+        store.state.hint = null;
+        store.state.drag = null;
+        ui.syncScreen();
+      },
+
+      retrace(silent) {
+        const st = store.state;
+        if (!st.level) return;
+        st.optics = CC.Optics.traceLevel(st.level, st.pieces, st.sockets);
+
+        const lit = st.optics.litBeacons;
+        const pearls = st.optics.hitPearls;
+        const switches = st.optics.activeSwitches;
+
+        if (!silent) {
+          // Newly lit beacons
+          for (const bid of lit) {
+            if (!prevLitBeacons.has(bid)) {
+              const b = (st.level.beacons || []).find((item) => item.id === bid);
+              if (b) {
+                const col = COLORS[b.color && b.color !== "any" ? b.color : "sun"] || COLORS.sun;
+                spawnRipple(b.x, b.y, col.rgba, 1.35);
+                spawnSparks(b.x, b.y, col.rgba, 12);
+              }
+              audio.playBeacon();
+            }
+          }
+
+          // Newly lit bonus pearls
+          for (const pid of pearls) {
+            if (!prevHitPearls.has(pid)) {
+              const p = (st.level.pearls || []).find((item) => item.id === pid);
+              if (p) {
+                spawnRipple(p.x, p.y, "255, 232, 150", 0.95);
+                spawnSparks(p.x, p.y, "255, 240, 175", 8);
+              }
+              audio.playPearl();
+            }
+          }
+
+          // Newly triggered switches
+          for (const sg of switches) {
+            if (!prevActiveSwitches.has(sg)) {
+              const sw = (st.level.switches || []).find((item) => item.group === sg);
+              if (sw) spawnRipple(sw.x, sw.y, "255, 215, 114", 1.25);
+              audio.playSwitch();
+            }
+          }
+        }
+
+        prevLitBeacons = new Set(lit);
+        prevHitPearls = new Set(pearls);
+        prevActiveSwitches = new Set(switches);
+      },
+
+      resetLevel() {
+        if (!store.state.level) return;
+        audio.playClick();
+        this.startLevel(store.state.levelIndex);
+        ui.showToast("Chamber reset");
+      },
+
+      nextLevel() {
+        const st = store.state;
+        audio.playClick();
+        if (st.levelIndex + 1 < CC.LEVELS.length) {
+          this.startLevel(st.levelIndex + 1);
+        } else {
+          ui.showVictoryModal();
+        }
+      },
+
+      undo() {
+        const st = store.state;
+        if (st.undoStack.length === 0 || st.levelWon) return;
+        st.redoStack.push({ pieces: store.clonePieces(st.pieces), moves: st.moves });
+        const prev = st.undoStack.pop();
+        st.pieces = prev.pieces;
+        st.moves = prev.moves;
+        st.hint = null;
+        this.retrace(false);
+        audio.playClick();
+        ui.syncHUD();
+      },
+
+      redo() {
+        const st = store.state;
+        if (st.redoStack.length === 0 || st.levelWon) return;
+        st.undoStack.push({ pieces: store.clonePieces(st.pieces), moves: st.moves });
+        const next = st.redoStack.pop();
+        st.pieces = next.pieces;
+        st.moves = next.moves;
+        st.hint = null;
+        this.retrace(false);
+        audio.playClick();
+        ui.syncHUD();
+      },
+
+      rotateSelected(delta) {
+        const st = store.state;
+        if (!st.selectedPieceId) return;
+        this.rotatePiece(st.selectedPieceId, delta);
+      },
+
+      rotatePiece(pieceId, delta) {
+        const st = store.state;
+        const p = st.pieces.find((item) => item.id === pieceId);
+        if (!p || !p.rotatable || st.levelWon) return;
+        store.pushUndoSnapshot();
+        p.orient = ((p.orient + delta) % 4 + 4) % 4;
+        st.moves++;
+        st.hint = null;
+        this.retrace(false);
+        audio.playRotate(p.orient);
+        spawnRipple(p.x, p.y, "148, 236, 245", 0.72);
+        ui.syncHUD();
+      },
+
+      movePiece(pieceId, nx, ny) {
+        const st = store.state;
+        const p = st.pieces.find((item) => item.id === pieceId);
+        if (!p || !p.movable || st.levelWon) return;
+        store.pushUndoSnapshot();
+        p.x = nx;
+        p.y = ny;
+        st.moves++;
+        st.hint = null;
+        this.retrace(false);
+        audio.playMove();
+        spawnRipple(nx, ny, "255, 226, 148", 0.9);
+        ui.syncHUD();
+      },
+
+      showHint() {
+        const st = store.state;
+        if (!st.level || st.levelWon) return;
+        const solution = st.level.solution || [];
+        let target = null;
+        for (const sol of solution) {
+          const cur = st.pieces.find((p) => p.id === sol.id);
+          if (!cur) continue;
+          if (cur.x !== sol.x || cur.y !== sol.y || cur.orient !== sol.orient) {
+            target = { cur, sol };
+            break;
+          }
+        }
+
+        if (!target) {
+          ui.showToast("Everything is aligned — hold steady!");
+          return;
+        }
+
+        st.selectedPieceId = target.cur.id;
+        st.hint = {
+          pieceId: target.sol.id,
+          targetX: target.sol.x,
+          targetY: target.sol.y,
+          targetOrient: target.sol.orient
+        };
+        audio.playHint();
+        ui.syncHUD();
+        if (target.cur.x !== target.sol.x || target.cur.y !== target.sol.y) {
+          ui.showToast("Move the highlighted pearl piece to the gold socket", 3200);
+        } else {
+          ui.showToast("Rotate the highlighted piece to match the gold guide", 3200);
+        }
+      },
+
+      toggleMute() {
+        const s = store.state.save.settings;
+        const anyOn = !!(s.sfx || s.ambience);
+        store.updateSettings({ sfx: !anyOn, ambience: !anyOn });
+        this.onSettingsChanged();
+        ui.syncScreen();
+        ui.showToast(anyOn ? "Audio muted" : "Audio enabled");
+      },
+
+      onSettingsChanged() {
+        audio.setSettings(store.state.save.settings);
+      }
+    };
+
+    ui = CC.UI.createUI(store, api);
+    const input = CC.Input.createInput(canvas, renderer, store, api, ui);
+    input.attach();
+    audio.setSettings(store.state.save.settings);
+    ui.syncScreen();
+
+    root.addEventListener("resize", () => renderer.resize());
+
+    function frame(now) {
+      if (!lastTime) lastTime = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      elapsed += dt;
+
+      updatePieceInterpolation(dt);
+      updateEffects(dt);
+      updateBeaconsAndWin(dt);
+      renderer.render(store.state, elapsed);
+      rafId = root.requestAnimationFrame(frame);
+    }
+
+    rafId = root.requestAnimationFrame(frame);
+    CC.app = { store, api, renderer, ui, audio, stop: () => root.cancelAnimationFrame(rafId) };
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})(window);
