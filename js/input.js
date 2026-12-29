@@ -249,6 +249,11 @@
       game.rotatePiece(p.id, delta);
     }
 
+    function tagCheck(e) {
+      const tag = e.target && e.target.tagName;
+      return tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT";
+    }
+
     function onKeyDown(e) {
       const st = store.state;
       const key = e.key.toLowerCase();
@@ -258,15 +263,24 @@
         return;
       }
 
-      if (key === "escape") {
+      if (key === "escape" || (key === "p" && isActivePlay() && tagCheck(e))) {
         if (st.activeModal) {
-          if (st.activeModal !== "complete" && st.activeModal !== "victory") {
+          if (st.activeModal !== "complete" && st.activeModal !== "failed" && st.activeModal !== "victory" && st.activeModal !== "endlessOver") {
             ui.closeAllModals();
           }
         } else if (isActivePlay()) {
           ui.openModal("pause");
         }
         return;
+      }
+
+      // Immediate restart hotkey works even on Pause, Complete, Failed, or Game Over modals
+      if (key === "r" && isActivePlay() && tagCheck(e) && !e.ctrlKey && !e.metaKey) {
+        if (!st.activeModal || st.activeModal === "pause" || st.activeModal === "complete" || st.activeModal === "failed" || st.activeModal === "endlessOver") {
+          e.preventDefault();
+          game.resetLevel();
+          return;
+        }
       }
 
       if (!isActivePlay() || st.paused) return;

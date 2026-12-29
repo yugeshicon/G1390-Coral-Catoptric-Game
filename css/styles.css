@@ -459,6 +459,13 @@ button:disabled {
   color: #fffbe6;
 }
 
+.stat-pill.is-danger {
+  border-color: rgba(255, 110, 146, 0.78);
+  background: rgba(82, 20, 42, 0.85);
+  color: #ffd6e2;
+  box-shadow: 0 0 14px rgba(255, 110, 146, 0.42);
+}
+
 .pill-tide {
   border-color: rgba(54, 232, 255, 0.36);
 }

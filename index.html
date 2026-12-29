@@ -405,6 +405,34 @@
       </div>
     </section>
 
+    <!-- ======================== LEVEL FAILED (LOSE) ======================== -->
+    <section id="modal-failed" class="modal" role="dialog" aria-modal="true" aria-labelledby="failed-title" hidden>
+      <div class="modal-panel modal-compact complete-panel">
+        <p class="eyebrow">TIDE EXPIRED</p>
+        <h2 id="failed-title">Chamber Dimmed</h2>
+        <div class="complete-stats">
+          <div class="complete-stat">
+            <span>Receivers</span>
+            <strong id="failed-receivers">0 / 2</strong>
+          </div>
+          <div class="complete-stat">
+            <span>Moves</span>
+            <strong id="failed-moves">0</strong>
+          </div>
+          <div class="complete-stat">
+            <span>Limit</span>
+            <strong id="failed-limit">02:00</strong>
+          </div>
+        </div>
+        <p class="complete-note" id="failed-note">The tide surged before every solar receiver locked on. Restart immediately to try a faster angle!</p>
+        <div class="stack-actions">
+          <button id="btn-failed-retry" class="btn btn-primary" type="button">Restart Immediately</button>
+          <button id="btn-failed-levels" class="btn btn-secondary" type="button">Level Selection</button>
+          <button id="btn-failed-title" class="btn btn-ghost" type="button">Return to Title</button>
+        </div>
+      </div>
+    </section>
+
     <!-- ======================== VICTORY ======================== -->
     <section id="modal-victory" class="modal" role="dialog" aria-modal="true" aria-labelledby="victory-title" hidden>
       <div class="modal-panel modal-compact complete-panel">
@@ -414,11 +442,11 @@
         <div class="complete-stats">
           <div class="complete-stat">
             <span>Chambers</span>
-            <strong id="victory-levels">18 / 18</strong>
+            <strong id="victory-levels">20 / 20</strong>
           </div>
           <div class="complete-stat">
             <span>Pearls</span>
-            <strong id="victory-pearls">54 / 54</strong>
+            <strong id="victory-pearls">60 / 60</strong>
           </div>
         </div>
         <div class="stack-actions">

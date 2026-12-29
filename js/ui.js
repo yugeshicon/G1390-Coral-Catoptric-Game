@@ -22,6 +22,7 @@
       help: el("modal-help"),
       settings: el("modal-settings"),
       complete: el("modal-complete"),
+      failed: el("modal-failed"),
       victory: el("modal-victory"),
       endlessOver: el("modal-endless-over"),
       achievements: el("modal-achievements"),
@@ -241,7 +242,18 @@
         el("pill-beacons").classList.toggle("is-active", lvl.beacons.length > 0 && litCount >= lvl.beacons.length);
         const pCount = st.optics && st.optics.hitPearls ? st.optics.hitPearls.size : 0;
         el("hud-pearls").textContent = `${pCount} / ${(lvl.pearls || []).length}`;
-        el("hud-elapsed").textContent = formatTime(st.levelElapsed || 0);
+        const elapsed = st.levelElapsed || 0;
+        const limit = Number(lvl.timeLimit) || 0;
+        if (limit > 0) {
+          const left = Math.max(0, limit - elapsed);
+          el("hud-elapsed").textContent = formatTime(left);
+          el("pill-elapsed").classList.toggle("is-danger", left <= 15);
+          el("pill-elapsed").title = "Time remaining before tide expires";
+        } else {
+          el("hud-elapsed").textContent = formatTime(elapsed);
+          el("pill-elapsed").classList.remove("is-danger");
+          el("pill-elapsed").title = "Chamber timer";
+        }
         const totalGoals = lvl.beacons.length + (lvl.pearls || []).length + (lvl.spores || []).length;
         const doneGoals = litCount + pCount + (st.optics && st.optics.purifiedSpores ? st.optics.purifiedSpores.size : 0);
         const pct = totalGoals > 0 ? Math.min(100, Math.round((doneGoals / totalGoals) * 100)) : 0;
@@ -353,6 +365,18 @@
       openModal("complete");
     }
 
+    function showFailedModal() {
+      const st = store.state;
+      const lvl = st.level;
+      if (!lvl) return;
+      const litCount = st.optics ? st.optics.litBeacons.size : 0;
+      el("failed-title").textContent = lvl.name + " Dimmed";
+      el("failed-receivers").textContent = `${litCount} / ${lvl.beacons.length}`;
+      el("failed-moves").textContent = String(st.moves);
+      el("failed-limit").textContent = formatTime(lvl.timeLimit || 0);
+      openModal("failed");
+    }
+
     function showVictoryModal() {
       const stats = store.getCompletedStats();
       el("victory-levels").textContent = `${stats.cleared} / ${stats.totalLevels}`;
@@ -431,6 +455,9 @@
       el("btn-next-level").addEventListener("click", () => game.nextLevel());
       el("btn-replay-level").addEventListener("click", () => { closeAllModals(); game.resetLevel(); });
       el("btn-complete-levels").addEventListener("click", () => openModal("levels"));
+      el("btn-failed-retry").addEventListener("click", () => { closeAllModals(); game.resetLevel(); });
+      el("btn-failed-levels").addEventListener("click", () => openModal("levels"));
+      el("btn-failed-title").addEventListener("click", () => { closeAllModals(); game.returnToTitle(); });
       el("btn-victory-levels").addEventListener("click", () => openModal("levels"));
       el("btn-victory-title").addEventListener("click", () => { closeAllModals(); game.returnToTitle(); });
       el("btn-endless-retry").addEventListener("click", () => { closeAllModals(); game.startEndless(); });
@@ -491,7 +518,7 @@
       });
       Object.values(modals).forEach((modal) => {
         modal.addEventListener("click", (e) => {
-          if (e.target === modal && modal !== modals.complete && modal !== modals.victory && modal !== modals.endlessOver) {
+          if (e.target === modal && modal !== modals.complete && modal !== modals.failed && modal !== modals.victory && modal !== modals.endlessOver) {
             closeAllModals();
           }
         });
@@ -506,6 +533,7 @@
       openModal,
       closeAllModals,
       showCompleteModal,
+      showFailedModal,
       showVictoryModal,
       showEndlessGameOver,
       showToast,

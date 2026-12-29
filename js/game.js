@@ -210,6 +210,7 @@
         st.undoStack = [];
         st.redoStack = [];
         st.levelWon = false;
+        st.levelFailed = false;
         st.winTimer = 0;
         st.levelElapsed = 0;
         const firstNode = st.pieces.find((p) => p.rotatable || p.movable);
@@ -261,6 +262,7 @@
         st.undoStack = [];
         st.redoStack = [];
         st.levelWon = false;
+        st.levelFailed = false;
         st.winTimer = 0;
         st.levelElapsed = 0;
         const firstNode = st.pieces.find((p) => p.rotatable || p.movable);
@@ -312,6 +314,7 @@
         st.undoStack = [];
         st.redoStack = [];
         st.levelWon = false;
+        st.levelFailed = false;
         st.winTimer = 0;
         st.levelElapsed = 0;
         const firstNode = st.pieces.find((p) => p.rotatable || p.movable);
@@ -735,8 +738,16 @@
       updatePieceInterpolation(dt);
       updateEffects(dt);
       if (tide && store.state.screen === "playing") {
-        if (!store.state.paused && !store.state.levelWon) {
+        if (!store.state.paused && !store.state.levelWon && !store.state.levelFailed) {
           store.state.levelElapsed = (store.state.levelElapsed || 0) + dt;
+          const lim = store.state.level && Number(store.state.level.timeLimit);
+          if (lim > 0 && store.state.levelElapsed >= lim) {
+            store.state.levelFailed = true;
+            audio.playError();
+            ui.syncHUD();
+            ui.showFailedModal();
+            ui.announce("Tide expired. Chamber failed — press Restart to try again.");
+          }
         }
         const tev = tide.tick(dt, store.state.paused, store.state.levelWon);
         store.state.tide = tide.getState();
