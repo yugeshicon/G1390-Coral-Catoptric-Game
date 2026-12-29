@@ -209,6 +209,7 @@
         st.redoStack = [];
         st.levelWon = false;
         st.winTimer = 0;
+        st.levelElapsed = 0;
         const firstNode = st.pieces.find((p) => p.rotatable || p.movable);
         st.selectedPieceId = firstNode ? firstNode.id : null;
         st.drag = null;
@@ -259,6 +260,7 @@
         st.redoStack = [];
         st.levelWon = false;
         st.winTimer = 0;
+        st.levelElapsed = 0;
         const firstNode = st.pieces.find((p) => p.rotatable || p.movable);
         st.selectedPieceId = firstNode ? firstNode.id : null;
         st.drag = null;
@@ -309,6 +311,7 @@
         st.redoStack = [];
         st.levelWon = false;
         st.winTimer = 0;
+        st.levelElapsed = 0;
         const firstNode = st.pieces.find((p) => p.rotatable || p.movable);
         st.selectedPieceId = firstNode ? firstNode.id : null;
         st.drag = null;
@@ -722,6 +725,9 @@
       updatePieceInterpolation(dt);
       updateEffects(dt);
       if (tide && store.state.screen === "playing") {
+        if (!store.state.paused && !store.state.levelWon) {
+          store.state.levelElapsed = (store.state.levelElapsed || 0) + dt;
+        }
         const tev = tide.tick(dt, store.state.paused, store.state.levelWon);
         store.state.tide = tide.getState();
         tideHudTick += dt;

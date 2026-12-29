@@ -83,6 +83,14 @@
           <strong id="hud-moves">0</strong>
           <span class="stat-par">/ <span id="hud-par">2</span></span>
         </div>
+        <div class="stat-pill" id="pill-elapsed" title="Chamber timer">
+          <span class="stat-label">Time</span>
+          <strong id="hud-elapsed">00:00</strong>
+        </div>
+        <div class="stat-pill progress-pill" id="pill-progress" title="Chamber progress">
+          <span class="progress-track" aria-hidden="true"><span id="hud-progress-fill" class="progress-fill"></span></span>
+          <strong id="hud-progress-pct">0%</strong>
+        </div>
         <div class="stat-pill pill-tide" id="pill-tide" title="Current ocean tide and time until next shift">
           <span class="stat-label" id="hud-tide-label">Flood</span>
           <strong id="hud-tide-arrow" aria-hidden="true">→</strong>
@@ -114,6 +122,9 @@
     </header>
 
     <footer id="hud-bottom" class="hud hud-bottom" hidden aria-label="Puzzle tools">
+      <div id="l1-instructions" class="l1-instructions" hidden>
+        <strong>Goal:</strong> Select Node 1 or 2, tilt the parabolic mirrors (Click / Scroll / Q &amp; E) to bounce golden sunlight into the solar receiver!
+      </div>
       <div id="inventory-dock" class="inventory-dock" hidden aria-label="Optics toolkit">
         <span class="dock-label">Toolkit</span>
         <button id="btn-stock-mirror" class="stock-chip" type="button" title="Select Nacre Mirror to place on an empty tile">
@@ -360,6 +371,10 @@
           <span class="award-pearl"></span>
         </div>
         <div class="complete-stats">
+          <div class="complete-stat">
+            <span>Time</span>
+            <strong id="complete-time">00:00</strong>
+          </div>
           <div class="complete-stat">
             <span>Moves</span>
             <strong id="complete-moves">0</strong>

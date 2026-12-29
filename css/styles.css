@@ -470,6 +470,45 @@ button:disabled {
 
 .pill-tide[hidden] { display: none !important; }
 
+.progress-pill { gap: 8px; }
+.progress-pill[hidden] { display: none !important; }
+
+.progress-track {
+  display: inline-block;
+  width: 54px;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent-aqua), var(--accent-green), var(--accent-sun));
+  transition: width 0.25s ease;
+}
+
+.l1-instructions {
+  max-width: min(680px, 94vw);
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(6, 36, 56, 0.88);
+  border: 1px solid rgba(255, 226, 138, 0.45);
+  color: #f4fbfb;
+  font-size: 0.78rem;
+  text-align: center;
+  box-shadow: var(--shadow-soft);
+}
+
+.l1-instructions strong {
+  color: var(--accent-sun);
+}
+
+.l1-instructions[hidden] { display: none !important; }
+
 .stat-label {
   color: var(--text-muted);
   font-size: 0.78rem;

@@ -195,6 +195,13 @@
       syncSettingsInputs();
     }
 
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+    }
+
     function syncHUD() {
       const st = store.state;
       const lvl = st.level;
@@ -203,11 +210,15 @@
       el("pill-beacons").hidden = isEndless;
       el("pill-pearls").hidden = isEndless;
       el("pill-moves").hidden = isEndless;
+      el("pill-elapsed").hidden = isEndless;
+      el("pill-progress").hidden = isEndless;
       el("pill-tide").hidden = isEndless;
       el("pill-endless-wave").hidden = !isEndless;
       el("pill-endless-timer").hidden = !isEndless;
       el("pill-endless-lives").hidden = !isEndless;
       el("btn-hint").hidden = isEndless;
+      const l1Bar = el("l1-instructions");
+      if (l1Bar) l1Bar.hidden = isEndless || lvl.id !== "first-caustic" || st.levelWon;
 
       if (isEndless && game.getEndlessStats) {
         const es = game.getEndlessStats();
@@ -228,6 +239,12 @@
         el("pill-beacons").classList.toggle("is-active", lvl.beacons.length > 0 && litCount >= lvl.beacons.length);
         const pCount = st.optics && st.optics.hitPearls ? st.optics.hitPearls.size : 0;
         el("hud-pearls").textContent = `${pCount} / ${(lvl.pearls || []).length}`;
+        el("hud-elapsed").textContent = formatTime(st.levelElapsed || 0);
+        const totalGoals = lvl.beacons.length + (lvl.pearls || []).length + (lvl.spores || []).length;
+        const doneGoals = litCount + pCount + (st.optics && st.optics.purifiedSpores ? st.optics.purifiedSpores.size : 0);
+        const pct = totalGoals > 0 ? Math.min(100, Math.round((doneGoals / totalGoals) * 100)) : 0;
+        el("hud-progress-fill").style.width = pct + "%";
+        el("hud-progress-pct").textContent = pct + "%";
         if (st.tide) {
           el("hud-tide-label").textContent = st.tide.label;
           el("hud-tide-arrow").textContent = st.tide.arrow;
@@ -281,6 +298,7 @@
       const st = store.state;
       const lvl = st.level;
       el("complete-title").textContent = lvl.name;
+      el("complete-time").textContent = formatTime(st.levelElapsed || 0);
       el("complete-moves").textContent = String(st.moves);
       el("complete-par").textContent = String(lvl.par);
       el("complete-best").textContent = String(result.bestMoves);
