@@ -46,39 +46,76 @@
       const levels = CC.LEVELS || [];
       const unlocked = store.state.save.unlockedCount;
       const completed = store.state.save.completed;
+      const zones = [
+        { id: "shallows", name: "Zone I — Sunlit Shallows", range: [0, 6] },
+        { id: "lagoon", name: "Zone II — Prismatic Lagoon", range: [6, 12] },
+        { id: "abyss", name: "Zone III — Twilight Abyss", range: [12, levels.length] }
+      ];
 
-      levels.forEach((lvl, idx) => {
-        const btn = document.createElement("button");
-        const done = completed[lvl.id];
-        const isLocked = idx + 1 > unlocked;
-        btn.type = "button";
-        btn.className = "level-tile" +
-          (done ? " is-completed" : "") +
-          (idx === store.state.levelIndex && store.state.screen === "playing" ? " is-current" : "");
-        btn.disabled = isLocked;
+      zones.forEach((zone) => {
+        const slice = levels.slice(zone.range[0], zone.range[1]);
+        if (slice.length === 0) return;
 
-        const pearlsHtml = [0, 1, 2].map((p) =>
-          `<span class="mini-pearl${done && done.pearls > p ? " is-earned" : ""}"></span>`
-        ).join("");
+        const zCleared = slice.filter((l) => completed[l.id]).length;
+        const section = document.createElement("div");
+        section.className = `zone-section zone-${zone.id}`;
 
-        btn.innerHTML = `
-          <div class="level-tile-top">
-            <span class="level-tile-num">${toRoman(idx + 1)}</span>
-            <span class="mini-pearls">${isLocked ? "🔒" : pearlsHtml}</span>
-          </div>
-          <span class="level-tile-name">${lvl.name}</span>
-          <span class="level-tile-meta">${isLocked ? "Locked" : (done ? `Best ${done.bestMoves} / Par ${lvl.par}` : `Par ${lvl.par}`)}</span>
+        const header = document.createElement("div");
+        header.className = "zone-header";
+        header.innerHTML = `
+          <span class="zone-title">${zone.name}</span>
+          <span class="zone-progress">${zCleared} / ${slice.length}</span>
         `;
-        btn.addEventListener("click", () => {
-          closeAllModals();
-          game.startLevel(idx);
+        section.appendChild(header);
+
+        const row = document.createElement("div");
+        row.className = "zone-grid";
+
+        slice.forEach((lvl, offset) => {
+          const idx = zone.range[0] + offset;
+          const btn = document.createElement("button");
+          const done = completed[lvl.id];
+          const isLocked = idx + 1 > unlocked;
+          btn.type = "button";
+          btn.className = "level-tile" +
+            (done ? " is-completed" : "") +
+            (idx === store.state.levelIndex && store.state.screen === "playing" ? " is-current" : "");
+          btn.disabled = isLocked;
+
+          const pearlsHtml = [0, 1, 2].map((p) =>
+            `<span class="mini-pearl${done && done.pearls > p ? " is-earned" : ""}"></span>`
+          ).join("");
+
+          const mechBadges = [];
+          if (lvl.inventory) mechBadges.push("Toolkit");
+          if ((lvl.relays || []).length) mechBadges.push("Relay");
+          if ((lvl.spores || []).length) mechBadges.push("Spore");
+          if ((lvl.valves || []).length) mechBadges.push("Valve");
+
+          btn.innerHTML = `
+            <div class="level-tile-top">
+              <span class="level-tile-num">${toRoman(idx + 1)}</span>
+              <span class="mini-pearls">${isLocked ? "🔒" : pearlsHtml}</span>
+            </div>
+            <span class="level-tile-name">${lvl.name}</span>
+            <span class="level-tile-meta">${isLocked ? "Locked" : (done ? `Best ${done.bestMoves}/${lvl.par} • ${done.bestScore || 500} pts` : `Par ${lvl.par}${mechBadges.length ? " • " + mechBadges[0] : ""}`)}</span>
+          `;
+          btn.addEventListener("click", () => {
+            closeAllModals();
+            game.startLevel(idx);
+          });
+          row.appendChild(btn);
         });
-        grid.appendChild(btn);
+
+        section.appendChild(row);
+        grid.appendChild(section);
       });
 
       const stats = store.getCompletedStats(levels.length);
       const summary = el("levels-summary");
-      if (summary) summary.textContent = `${stats.cleared} of ${stats.totalLevels} chambers awakened • ${stats.totalPearls} / ${stats.maxPearls} pearls`;
+      if (summary) {
+        summary.textContent = `${stats.rank} • ${stats.cleared} / ${stats.totalLevels} awakened • ${stats.totalPearls} / ${stats.maxPearls} pearls • ${stats.totalScore} pts`;
+      }
     }
 
     function openModal(name) {
