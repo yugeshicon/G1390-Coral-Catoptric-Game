@@ -59,14 +59,16 @@ def apply_filter(in_c, fc):
     return in_c
 
 
-def trace_pass(level, pieces, open_gates, purified_spores):
+def trace_pass(level, pieces, open_gates, purified_spores, active_barriers=None):
     cols, rows = level["cols"], level["rows"]
+    active_barriers = active_barriers or set()
     walls = {(w["x"], w["y"]) for w in level.get("walls", [])}
     emitters = {(e["x"], e["y"]): e for e in level.get("emitters", [])}
     beacons = {(b["x"], b["y"]): b for b in level.get("beacons", [])}
     filters = {(f["x"], f["y"]): f for f in level.get("filters", [])}
     switches = {(s["x"], s["y"]): s for s in level.get("switches", [])}
     gates = {(g["x"], g["y"]): g for g in level.get("gates", [])}
+    tide_barriers = {(tb["x"], tb["y"]): tb for tb in level.get("tideBarriers", [])}
     pearls = {(p["x"], p["y"]): p for p in level.get("pearls", [])}
     relays = {(r["x"], r["y"]): r for r in level.get("relays", [])}
     spores = {(s["x"], s["y"]): s for s in level.get("spores", [])}
@@ -115,6 +117,9 @@ def trace_pass(level, pieces, open_gates, purified_spores):
                 segs += 1
                 break
             if pos in gates and gates[pos]["group"] not in open_gates:
+                segs += 1
+                break
+            if pos in tide_barriers and tide_barriers[pos]["id"] in active_barriers:
                 segs += 1
                 break
             if pos in valves and d != valves[pos]["dir"]:
@@ -467,9 +472,14 @@ def test_levels():
     l1 = levels[0]
     assert len(l1["pieces"]) == 2 and all(p["type"] == "mirror" for p in l1["pieces"])
     assert not l1.get("gates") and not l1.get("switches") and not l1.get("spores")
-    assert not l1.get("tideShift")
+    assert not l1.get("tideBarriers") and not l1.get("tideShift")
 
-    print(f"[PASS] All {len(levels)} campaign levels + TITLE_DEMO verified solvable (L1 constraints OK)")
+    # Verify Level 2 challenge constraints: >=3 reflector nodes, >=2 receivers, tide barriers + tideShift
+    l2 = levels[1]
+    assert len(l2["pieces"]) >= 3 and len(l2["beacons"]) >= 2
+    assert len(l2.get("tideBarriers", [])) >= 1 and l2.get("tideShift") is True
+
+    print(f"[PASS] All {len(levels)} campaign levels + TITLE_DEMO verified solvable (L1/L2 constraints OK)")
 
 
 def test_optics_v2_edge_cases():

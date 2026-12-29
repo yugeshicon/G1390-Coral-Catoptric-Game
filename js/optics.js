@@ -60,6 +60,7 @@
     const relays = new Map();
     const spores = new Map();
     const valves = new Map();
+    const tideBarriers = new Map();
     const pieceMap = new Map();
 
     (level.walls || []).forEach((w) => walls.add(cellKey(w.x, w.y)));
@@ -72,6 +73,7 @@
     (level.relays || []).forEach((r) => relays.set(cellKey(r.x, r.y), r));
     (level.spores || []).forEach((s) => spores.set(cellKey(s.x, s.y), s));
     (level.valves || []).forEach((v) => valves.set(cellKey(v.x, v.y), v));
+    (level.tideBarriers || []).forEach((tb) => tideBarriers.set(cellKey(tb.x, tb.y), tb));
     (pieces || []).forEach((p) => pieceMap.set(cellKey(p.x, p.y), p));
 
     (level.portals || []).forEach((pt) => {
@@ -93,6 +95,7 @@
       relays,
       spores,
       valves,
+      tideBarriers,
       pieceMap
     };
   }
@@ -238,6 +241,17 @@
           const hy = ny - dy * 0.36;
           addSegment(cx, cy, hx, hy, color, dir, power / maxPower);
           addHit(hx, hy, color, "gate");
+          recordWallGlow(nx, ny, color);
+          break;
+        }
+
+        // Active calcifying tide barrier
+        const tbar = lookup.tideBarriers.get(nKey);
+        if (tbar && opts && opts.activeBarriers && opts.activeBarriers.has(tbar.id)) {
+          const hx = nx - dx * 0.38;
+          const hy = ny - dy * 0.38;
+          addSegment(cx, cy, hx, hy, color, dir, power / maxPower);
+          addHit(hx, hy, color, "barrier");
           recordWallGlow(nx, ny, color);
           break;
         }

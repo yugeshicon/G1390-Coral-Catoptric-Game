@@ -75,35 +75,45 @@
       ]
     },
 
-    /* 2. Twin Reflections — 2 mirrors weaving around brain coral */
+    /* 2. Twin Reflections — harder single-screen chamber: 3 nodes, 2 receivers, active tide barriers */
     {
       id: "twin-reflections",
       name: "Twin Reflections",
-      tip: "Use both mirrors to guide sunlight around the coral reef wall.",
-      cols: 7,
+      tideShift: true,
+      tip: "Split sunlight to both receivers while avoiding calcifying tide barriers!",
+      cols: 8,
       rows: 5,
-      par: 3,
-      emitters: [{ id: "e1", x: 0, y: 4, dir: 0, color: "sun" }],
-      beacons: [{ id: "b1", x: 6, y: 0, color: "sun" }],
+      par: 4,
+      emitters: [{ id: "e1", x: 0, y: 3, dir: 0, color: "sun" }],
+      beacons: [
+        { id: "b1", x: 7, y: 1, color: "sun" },
+        { id: "b2", x: 4, y: 4, color: "sun" }
+      ],
       walls: [
-        { x: 3, y: 3 }, { x: 3, y: 2 }, { x: 3, y: 1 }
+        { x: 6, y: 3 }, { x: 2, y: 4 }
+      ],
+      tideBarriers: [
+        { id: "tb1", x: 3, y: 3, offset: 0, period: 16, warn: 3, active: 6 },
+        { id: "tb2", x: 5, y: 2, offset: 8, period: 16, warn: 3, active: 6 }
       ],
       filters: [],
       portals: [],
       switches: [],
       gates: [],
       pearls: [
-        { id: "p1", x: 1, y: 2 },
-        { id: "p2", x: 4, y: 0 }
+        { id: "p1", x: 2, y: 1 },
+        { id: "p2", x: 4, y: 2 }
       ],
       sockets: [],
       pieces: [
-        { id: "m1", type: "mirror", x: 1, y: 4, orient: 1, rotatable: true, movable: false },
-        { id: "m2", type: "mirror", x: 1, y: 0, orient: 2, rotatable: true, movable: false }
+        { id: "m1", type: "mirror", x: 1, y: 3, orient: 1, rotatable: true, movable: false },
+        { id: "m2", type: "mirror", x: 1, y: 1, orient: 2, rotatable: true, movable: false },
+        { id: "s1", type: "splitter", x: 4, y: 1, orient: 0, rotatable: true, movable: false }
       ],
       solution: [
-        { id: "m1", x: 1, y: 4, orient: 3 },
-        { id: "m2", x: 1, y: 0, orient: 3 }
+        { id: "m1", x: 1, y: 3, orient: 3 },
+        { id: "m2", x: 1, y: 1, orient: 3 },
+        { id: "s1", x: 4, y: 1, orient: 1 }
       ]
     },
 
