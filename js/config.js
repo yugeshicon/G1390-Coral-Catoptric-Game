@@ -115,6 +115,61 @@
     return null;
   }
 
+  const ZONES = {
+    shallows: {
+      id: "shallows",
+      name: "Sunlit Shallows",
+      subtitle: "Chambers I–VI",
+      top: "#126d80",
+      mid: "#0a4558",
+      low: "#052635",
+      deep: "#03131c",
+      rayRgba: "195, 248, 240",
+      sunRgba: "255, 242, 198",
+      accent: "#5ce1e6",
+      kelpA: "rgba(10, 62, 72, 0.55)",
+      kelpB: "rgba(16, 78, 84, 0.45)",
+      scale: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99]
+    },
+    lagoon: {
+      id: "lagoon",
+      name: "Prismatic Lagoon",
+      subtitle: "Chambers VII–XII",
+      top: "#0e5e7a",
+      mid: "#093a58",
+      low: "#061f38",
+      deep: "#031020",
+      rayRgba: "160, 232, 255",
+      sunRgba: "255, 212, 236",
+      accent: "#88d4ff",
+      kelpA: "rgba(14, 52, 78, 0.58)",
+      kelpB: "rgba(26, 68, 92, 0.46)",
+      scale: [261.63, 293.66, 329.63, 369.99, 392.0, 440.0, 523.25, 587.33, 739.99]
+    },
+    abyss: {
+      id: "abyss",
+      name: "Twilight Abyss",
+      subtitle: "Chambers XIII–XVIII",
+      top: "#1b3366",
+      mid: "#111f48",
+      low: "#09112b",
+      deep: "#040814",
+      rayRgba: "178, 152, 255",
+      sunRgba: "130, 240, 255",
+      accent: "#c98bff",
+      kelpA: "rgba(30, 24, 68, 0.62)",
+      kelpB: "rgba(44, 34, 88, 0.48)",
+      scale: [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25]
+    }
+  };
+
+  function getZoneForLevel(levelIndex, level) {
+    if (level && level.zone && ZONES[level.zone]) return ZONES[level.zone];
+    if (levelIndex >= 12) return ZONES.abyss;
+    if (levelIndex >= 6) return ZONES.lagoon;
+    return ZONES.shallows;
+  }
+
   function toRoman(num) {
     const pairs = [
       [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]
@@ -132,12 +187,15 @@
 
   CC.CONFIG = {
     STORAGE_KEY: "coral_catoptric_save_v1",
+    SAVE_VERSION: 2,
     DIRS,
     COLORS,
     COLOR_MASKS,
     MASK_TO_COLOR,
     PORTAL_COLORS,
     GATE_COLORS,
+    ZONES,
+    getZoneForLevel,
     MAX_RAY_STEPS: 64,
     MAX_TOTAL_SEGMENTS: 420,
     MAX_GATE_PASSES: 6,
