@@ -717,6 +717,23 @@
         }
       }
 
+      // Soft dancing underwater caustic light shimmer inside basin
+      const reduced = !!(state.save && state.save.settings && state.save.settings.reducedMotion);
+      if (!reduced) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let k = 0; k < 3; k++) {
+          const cx = originX + boardW * (0.25 + k * 0.25) + Math.sin(time * 0.55 + k * 1.9) * boardW * 0.12;
+          const cy = originY + boardH * 0.48 + Math.cos(time * 0.48 + k * 2.1) * boardH * 0.16;
+          const cg = ctx.createRadialGradient(cx, cy, 8, cx, cy, Math.max(boardW, boardH) * 0.3);
+          cg.addColorStop(0, k === 1 ? "rgba(255, 228, 150, 0.06)" : "rgba(54, 232, 255, 0.055)");
+          cg.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = cg;
+          ctx.fillRect(originX, originY, boardW, boardH);
+        }
+        ctx.restore();
+      }
+
       // Highlight movable drop sockets
       const dragActive = !isDemo && state.drag && state.drag.active;
       const occupied = new Set();
@@ -1243,6 +1260,17 @@
             ctx.stroke();
           }
           ctx.restore();
+
+          // Orbiting shining sparkle motes around activated solar receiver
+          for (let m = 0; m < 4; m++) {
+            const ma = time * 1.8 + m * (Math.PI * 0.5);
+            const mx = Math.cos(ma) * r * 1.18;
+            const my = Math.sin(ma) * r * 1.18;
+            ctx.fillStyle = "rgba(255, 255, 240, 0.9)";
+            ctx.beginPath();
+            ctx.arc(mx, my, Math.max(2, cs * 0.032), 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
 
         // Breathing anemone petals
@@ -1516,6 +1544,16 @@
         const curve = thick * 1.15;
 
         if (energized) {
+          // Soft ambient outer bloom when mirror reflects sunlight
+          const mirrorGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.28);
+          mirrorGlow.addColorStop(0, "rgba(255, 244, 198, 0.44)");
+          mirrorGlow.addColorStop(0.55, "rgba(54, 232, 255, 0.16)");
+          mirrorGlow.addColorStop(1, "rgba(54, 232, 255, 0)");
+          ctx.fillStyle = mirrorGlow;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.28, 0, Math.PI * 2);
+          ctx.fill();
+
           ctx.shadowColor = "rgba(255, 226, 138, 0.78)";
           ctx.shadowBlur = 14;
         }
@@ -1920,6 +1958,17 @@
           ctx.strokeStyle = `rgba(${fx.rgba || "255, 226, 148"}, ${life * 0.78})`;
           ctx.lineWidth = 2.8 * life;
           ctx.stroke();
+        } else if (fx.kind === "tide_surge") {
+          // Smooth sweeping ocean wave curtain across screen on Flood/Ebb reversal
+          const p = 1 - life;
+          const x = fx.dir > 0 ? p * (width + 260) - 130 : (1 - p) * (width + 260) - 130;
+          const sg = ctx.createLinearGradient(x - 130, 0, x + 130, 0);
+          const col = fx.dir > 0 ? "54, 232, 255" : "255, 138, 184";
+          sg.addColorStop(0, `rgba(${col}, 0)`);
+          sg.addColorStop(0.5, `rgba(${col}, ${life * 0.22})`);
+          sg.addColorStop(1, `rgba(${col}, 0)`);
+          ctx.fillStyle = sg;
+          ctx.fillRect(x - 130, 0, 260, height);
         } else if (fx.kind === "spark") {
           ctx.fillStyle = `rgba(${fx.rgba || "255, 232, 160"}, ${life})`;
           ctx.beginPath();

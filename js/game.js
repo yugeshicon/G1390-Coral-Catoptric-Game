@@ -744,6 +744,9 @@
         if (tev) {
           audio.playSwitch();
           const st = store.state;
+          if (!st.save.settings.reducedMotion) {
+            st.effects.push({ kind: "tide_surge", dir: tev.dir, life: 0.95, maxLife: 0.95 });
+          }
           // On tide-dynamic chambers, shifting current gently nudges 1 rotatable mirror
           if (st.level && st.level.tideShift && !st.levelWon) {
             const rotList = st.pieces.filter((p) => p.rotatable);
