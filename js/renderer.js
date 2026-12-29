@@ -150,28 +150,31 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
 
-      // Sun/surface zenith bloom
-      const sunGrad = ctx.createRadialGradient(width * 0.5, -height * 0.1, 10, width * 0.5, height * 0.08, width * 0.72);
-      sunGrad.addColorStop(0, `rgba(${z.sunRgba}, ${z.id === "abyss" ? 0.18 : 0.28})`);
-      sunGrad.addColorStop(0.4, `rgba(${z.rayRgba}, 0.1)`);
-      sunGrad.addColorStop(1, `rgba(${z.rayRgba}, 0)`);
+      // Sun/surface zenith bloom — rich golden sunlight piercing turquoise water
+      const sunGrad = ctx.createRadialGradient(width * 0.5, -height * 0.08, 10, width * 0.5, height * 0.1, width * 0.74);
+      sunGrad.addColorStop(0, `rgba(255, 226, 138, ${z.id === "abyss" ? 0.22 : 0.36})`);
+      sunGrad.addColorStop(0.32, `rgba(54, 232, 255, ${z.id === "abyss" ? 0.12 : 0.18})`);
+      sunGrad.addColorStop(0.62, `rgba(20, 184, 176, 0.08)`);
+      sunGrad.addColorStop(1, "rgba(10, 60, 116, 0)");
       ctx.fillStyle = sunGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // Animated surface god-rays
+      // Animated golden & cyan surface sunlight god-rays
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      for (const s of shafts) {
+      for (let idx = 0; idx < shafts.length; idx++) {
+        const s = shafts[idx];
         const sway = Math.sin(t * 0.35 + s.phase) * 0.035;
         const pulse = 0.78 + Math.sin(t * 0.6 + s.phase * 1.4) * 0.22;
         const topX = (s.x + sway) * width;
-        const wTop = s.w * width * 0.6;
-        const wBot = s.w * width * 2.2;
+        const wTop = s.w * width * 0.65;
+        const wBot = s.w * width * 2.35;
         const shift = s.tilt * height;
-        const rayGrad = ctx.createLinearGradient(topX, 0, topX + shift, height * 0.85);
-        rayGrad.addColorStop(0, `rgba(${z.rayRgba}, ${s.alpha * pulse})`);
-        rayGrad.addColorStop(0.55, `rgba(${z.rayRgba}, ${s.alpha * pulse * 0.4})`);
-        rayGrad.addColorStop(1, `rgba(${z.rayRgba}, 0)`);
+        const rayGrad = ctx.createLinearGradient(topX, 0, topX + shift, height * 0.88);
+        const topCol = idx % 2 === 0 ? "255, 226, 140" : z.rayRgba;
+        rayGrad.addColorStop(0, `rgba(${topCol}, ${s.alpha * pulse * 1.25})`);
+        rayGrad.addColorStop(0.42, `rgba(${z.rayRgba}, ${s.alpha * pulse * 0.62})`);
+        rayGrad.addColorStop(1, "rgba(20, 184, 176, 0)");
         ctx.fillStyle = rayGrad;
         ctx.beginPath();
         ctx.moveTo(topX - wTop * 0.5, 0);
@@ -271,35 +274,164 @@
       ctx.restore();
     }
 
-    function drawReefSilhouettes(t, z) {
+    function drawGlowingBranchCoral(baseX, baseY, scale, dir, colorMid, colorGlow, sway) {
       ctx.save();
-      ctx.fillStyle = z && z.id === "abyss" ? "rgba(6, 8, 26, 0.8)" : "rgba(3, 21, 30, 0.72)";
+      ctx.translate(baseX, baseY);
+      ctx.scale(scale, scale);
+
+      // Soft bioluminescent aura around coral
+      const aura = ctx.createRadialGradient(dir * 10, -48, 6, dir * 10, -48, 76);
+      aura.addColorStop(0, colorGlow);
+      aura.addColorStop(1, "rgba(255, 110, 168, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(dir * 10, -48, 76, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = colorMid;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Main trunk
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(dir * 8 + sway * 0.4, -34, dir * 14 + sway, -68);
+      ctx.stroke();
+
+      // Secondary glowing arms
+      const branches = [
+        [dir * 6 + sway * 0.3, -24, dir * 34 + sway * 0.7, -46, 7],
+        [dir * 8 + sway * 0.4, -38, dir * -22 + sway * 0.7, -64, 6.5],
+        [dir * 14 + sway * 0.8, -58, dir * 36 + sway * 1.1, -84, 5.5],
+        [dir * 14 + sway, -66, dir * -4 + sway * 1.15, -94, 5]
+      ];
+      branches.forEach(([x1, y1, x2, y2, w]) => {
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo((x1 + x2) * 0.5, y1 - 12, x2, y2);
+        ctx.stroke();
+        // Glowing polyp tip
+        ctx.fillStyle = "rgba(255, 244, 214, 0.78)";
+        ctx.beginPath();
+        ctx.arc(x2, y2, w * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    function drawSeaPlant(baseX, baseY, h, sway, leafCol, tipCol) {
+      ctx.save();
+      ctx.translate(baseX, baseY);
+      ctx.strokeStyle = leafCol;
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(sway * 0.45, -h * 0.5, sway, -h);
+      ctx.stroke();
+
+      // Paired swaying emerald kelp leaves
+      const steps = 4;
+      for (let i = 1; i <= steps; i++) {
+        const frac = i / (steps + 0.6);
+        const lx = sway * frac * frac;
+        const ly = -h * frac;
+        const side = i % 2 === 0 ? 1 : -1;
+        ctx.fillStyle = i === steps ? tipCol : leafCol;
+        ctx.beginPath();
+        ctx.ellipse(lx + side * 14, ly, 15, 5.5, side * 0.42 + sway * 0.008, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawReefRock(cx, cy, rx, ry, rimColor) {
+      ctx.save();
+      const rg = ctx.createRadialGradient(cx - rx * 0.25, cy - ry * 0.45, rx * 0.1, cx, cy, rx * 1.15);
+      rg.addColorStop(0, "rgba(42, 102, 126, 0.86)");
+      rg.addColorStop(0.55, "rgba(15, 48, 70, 0.92)");
+      rg.addColorStop(1, "rgba(5, 19, 34, 0.96)");
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, false);
+      ctx.lineTo(cx + rx, cy + ry * 0.65);
+      ctx.lineTo(cx - rx, cy + ry * 0.65);
+      ctx.closePath();
+      ctx.fill();
+      // Sunlit turquoise/golden top rim highlight
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * 0.96, ry * 0.96, 0, Math.PI * 1.12, Math.PI * 1.88, false);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawReefSilhouettes(t, z) {
+      const swaySlow = Math.sin(t * 0.85) * 14;
+      const swayAlt = Math.sin(t * 0.95 + 1.9) * 16;
+      const glowPulse = 0.28 + Math.sin(t * 1.8) * 0.1;
+
+      ctx.save();
+      // Far ocean-blue seabed ridge
+      ctx.fillStyle = z && z.id === "abyss" ? "rgba(8, 12, 38, 0.82)" : "rgba(6, 36, 62, 0.72)";
       ctx.beginPath();
       ctx.moveTo(0, height);
-      ctx.lineTo(0, height * 0.82);
-      ctx.quadraticCurveTo(width * 0.09, height * 0.74, width * 0.16, height * 0.88);
-      ctx.quadraticCurveTo(width * 0.26, height * 0.94, width * 0.38, height * 0.91);
-      ctx.quadraticCurveTo(width * 0.56, height * 0.97, width * 0.72, height * 0.89);
-      ctx.quadraticCurveTo(width * 0.88, height * 0.78, width, height * 0.84);
+      ctx.lineTo(0, height * 0.81);
+      ctx.quadraticCurveTo(width * 0.12, height * 0.72, width * 0.22, height * 0.85);
+      ctx.quadraticCurveTo(width * 0.36, height * 0.93, width * 0.5, height * 0.88);
+      ctx.quadraticCurveTo(width * 0.68, height * 0.95, width * 0.84, height * 0.81);
+      ctx.quadraticCurveTo(width * 0.94, height * 0.75, width, height * 0.83);
       ctx.lineTo(width, height);
       ctx.closePath();
       ctx.fill();
 
-      // Swaying kelp fronds along edges
-      const fronds = [0.04, 0.09, 0.91, 0.96];
-      fronds.forEach((fx, i) => {
-        const baseX = fx * width;
-        const baseY = height;
-        const h = height * (0.24 + (i % 2) * 0.12);
-        const sway = Math.sin(t * 0.8 + i * 1.6) * 20;
-        ctx.strokeStyle = i % 2 === 0 ? (z ? z.kelpA : "rgba(10, 62, 72, 0.55)") : (z ? z.kelpB : "rgba(16, 78, 84, 0.45)");
-        ctx.lineWidth = 10;
-        ctx.lineCap = "round";
+      // Layered sunlit reef rocks framing left, center-low, and right
+      drawReefRock(width * 0.08, height * 0.92, Math.max(76, width * 0.11), 62, "rgba(64, 224, 232, 0.42)");
+      drawReefRock(width * 0.21, height * 0.97, Math.max(54, width * 0.075), 42, "rgba(255, 224, 138, 0.32)");
+      drawReefRock(width * 0.89, height * 0.91, Math.max(82, width * 0.12), 68, "rgba(64, 224, 232, 0.4)");
+      drawReefRock(width * 0.76, height * 0.97, Math.max(58, width * 0.08), 44, "rgba(255, 138, 184, 0.34)");
+
+      // Glowing branching pink, golden, and cyan corals
+      drawGlowingBranchCoral(
+        width * 0.05, height * 0.9, Math.min(1.15, width / 1100 + 0.35), 1,
+        "rgba(255, 110, 168, 0.72)", `rgba(255, 110, 168, ${glowPulse})`, swaySlow * 0.35
+      );
+      drawGlowingBranchCoral(
+        width * 0.14, height * 0.95, Math.min(0.82, width / 1350 + 0.25), 1,
+        "rgba(255, 206, 98, 0.68)", `rgba(255, 210, 112, ${glowPulse * 0.9})`, swayAlt * 0.28
+      );
+      drawGlowingBranchCoral(
+        width * 0.94, height * 0.89, Math.min(1.18, width / 1100 + 0.35), -1,
+        "rgba(255, 118, 174, 0.72)", `rgba(255, 118, 174, ${glowPulse})`, -swayAlt * 0.35
+      );
+      drawGlowingBranchCoral(
+        width * 0.84, height * 0.95, Math.min(0.84, width / 1350 + 0.25), -1,
+        "rgba(54, 232, 255, 0.66)", `rgba(54, 232, 255, ${glowPulse * 0.85})`, -swaySlow * 0.3
+      );
+
+      // Lush green sea plants & kelp fronds
+      drawSeaPlant(width * 0.025, height, height * 0.27, swaySlow, "rgba(22, 168, 118, 0.62)", "rgba(74, 238, 168, 0.76)");
+      drawSeaPlant(width * 0.10, height, height * 0.21, swayAlt * 0.85, "rgba(18, 142, 108, 0.56)", "rgba(56, 224, 160, 0.68)");
+      drawSeaPlant(width * 0.90, height, height * 0.22, -swaySlow * 0.85, "rgba(18, 148, 112, 0.56)", "rgba(56, 224, 160, 0.68)");
+      drawSeaPlant(width * 0.975, height, height * 0.28, -swayAlt, "rgba(22, 174, 122, 0.62)", "rgba(74, 238, 168, 0.76)");
+
+      // Foreground turquoise seagrass blades along the bottom border
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      for (let i = 0; i < 16; i++) {
+        const bx = (i * 0.064 + 0.02) * width;
+        const bh = 22 + (i % 4) * 11;
+        const bs = Math.sin(t * 1.4 + i * 0.9) * 8;
+        ctx.strokeStyle = i % 3 === 0 ? "rgba(44, 214, 154, 0.42)" : "rgba(28, 182, 172, 0.34)";
         ctx.beginPath();
-        ctx.moveTo(baseX, baseY);
-        ctx.quadraticCurveTo(baseX + sway * 0.6, baseY - h * 0.5, baseX + sway, baseY - h);
+        ctx.moveTo(bx, height);
+        ctx.quadraticCurveTo(bx + bs * 0.5, height - bh * 0.5, bx + bs, height - bh);
         ctx.stroke();
-      });
+      }
       ctx.restore();
     }
 

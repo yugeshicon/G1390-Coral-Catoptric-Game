@@ -3,24 +3,26 @@
    ========================================================================== */
 
 :root {
-  --bg-deep: #041923;
-  --bg-mid: #083444;
-  --bg-shallow: #0e5a6a;
+  --bg-deep: #041d36;
+  --bg-mid: #09456b;
+  --bg-shallow: #129ea0;
 
-  --surface-glass: rgba(7, 34, 46, 0.78);
-  --surface-glass-strong: rgba(5, 25, 36, 0.90);
-  --surface-elevated: rgba(16, 62, 78, 0.72);
-  --border-glass: rgba(154, 232, 238, 0.22);
-  --border-gold: rgba(255, 224, 148, 0.42);
+  --surface-glass: rgba(6, 38, 60, 0.78);
+  --surface-glass-strong: rgba(5, 28, 48, 0.90);
+  --surface-elevated: rgba(16, 78, 96, 0.74);
+  --border-glass: rgba(110, 240, 246, 0.28);
+  --border-gold: rgba(255, 224, 138, 0.48);
 
-  --text-primary: #f2f8f8;
-  --text-secondary: #a8cfd4;
-  --text-muted: #76a2aa;
+  --text-primary: #f4fbfb;
+  --text-secondary: #b4e0e6;
+  --text-muted: #7ab2be;
 
-  --accent-sun: #ffe294;
-  --accent-sun-strong: #ffca55;
-  --accent-aqua: #4de4ec;
-  --accent-coral: #ff6e88;
+  --accent-sun: #ffe28a;
+  --accent-sun-strong: #ffca4f;
+  --accent-aqua: #36e8ff;
+  --accent-turquoise: #18c6b8;
+  --accent-green: #2ed895;
+  --accent-coral: #ff6ea8;
   --accent-orchid: #c98bff;
   --accent-danger: #ff7a7a;
 
