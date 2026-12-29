@@ -24,7 +24,8 @@
       complete: el("modal-complete"),
       victory: el("modal-victory"),
       endlessOver: el("modal-endless-over"),
-      achievements: el("modal-achievements")
+      achievements: el("modal-achievements"),
+      editor: el("modal-editor")
     };
 
     function announce(text) {
@@ -151,6 +152,7 @@
       store.state.paused = name !== null;
       if (name === "levels") renderLevelsGrid();
       if (name === "achievements") renderAchievements();
+      if (name === "editor" && game.openEditor) game.openEditor();
       if (name === "settings") syncSettingsInputs();
     }
 
@@ -297,6 +299,7 @@
         game.startLevel(idx);
       });
       el("btn-title-levels").addEventListener("click", () => openModal("levels"));
+      el("btn-title-editor").addEventListener("click", () => openModal("editor"));
       el("btn-title-achievements").addEventListener("click", () => openModal("achievements"));
       el("btn-title-help").addEventListener("click", () => openModal("help"));
       el("btn-title-settings").addEventListener("click", () => openModal("settings"));

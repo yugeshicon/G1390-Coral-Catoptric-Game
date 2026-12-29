@@ -884,6 +884,115 @@ kbd {
   border-top: 1px solid rgba(154, 232, 238, 0.14);
 }
 
+/* Reef Architect Editor */
+.editor-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.editor-input {
+  flex: 1 1 200px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(10, 42, 56, 0.8);
+  border: 1px solid var(--border-glass);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+}
+
+.editor-status {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.editor-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.editor-tool {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: rgba(14, 52, 66, 0.72);
+  border: 1px solid rgba(154, 232, 238, 0.18);
+  color: var(--text-secondary);
+}
+
+.editor-tool.is-active {
+  background: rgba(255, 226, 148, 0.22);
+  border-color: var(--accent-sun);
+  color: var(--accent-sun);
+}
+
+.editor-grid {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: rgba(4, 22, 32, 0.84);
+  border: 1px solid rgba(154, 232, 238, 0.2);
+  margin-bottom: 12px;
+}
+
+.editor-cell {
+  aspect-ratio: 1;
+  min-height: 36px;
+  border-radius: 8px;
+  background: rgba(16, 56, 72, 0.5);
+  border: 1px solid rgba(154, 232, 238, 0.14);
+  font-size: 1rem;
+  color: #fff6df;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.editor-cell:hover {
+  border-color: var(--accent-sun);
+  background: rgba(28, 84, 104, 0.75);
+}
+
+.editor-cell.kind-wall { background: #263f4b; color: #7ea0ac; }
+.editor-cell.kind-emitter { background: rgba(255, 204, 92, 0.24); color: #ffe596; }
+.editor-cell.kind-beacon_coral, .editor-cell.kind-filter_coral { color: #ff7a92; }
+.editor-cell.kind-beacon_aqua, .editor-cell.kind-filter_aqua { color: #5ce8f2; }
+.editor-cell.kind-spore { color: #cf8cff; }
+.editor-cell.kind-relay { color: #80f8e0; }
+.editor-cell.kind-pearl { color: #ffe596; }
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.editor-actions .btn-danger-ghost { width: auto; }
+
+.editor-code {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(4, 20, 30, 0.85);
+  border: 1px solid rgba(154, 232, 238, 0.18);
+  color: var(--text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.74rem;
+  resize: vertical;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 /* Achievements Grid */
 .achievements-grid {
   display: grid;

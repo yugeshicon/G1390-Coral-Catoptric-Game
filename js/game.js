@@ -14,6 +14,7 @@
     const renderer = CC.Renderer.createRenderer(canvas);
     const endless = CC.Endless ? CC.Endless.createEndlessController() : null;
     let ui = null;
+    let editor = null;
     let endlessHudTick = 0;
 
     let rafId = 0;
@@ -227,8 +228,57 @@
         ui.showToast("Place mirrors from Toolkit to purify Wave 1 spores!");
       },
 
+      openEditor() {
+        if (editor) editor.open();
+      },
+
+      startCustomLevel(lvl) {
+        if (endless) endless.stop();
+        audio.unlock();
+        const st = store.state;
+        st.levelIndex = 6;
+        st.level = lvl;
+        st.isCustomPlay = true;
+        st.pieces = store.clonePieces(lvl.pieces || []);
+        st.sockets = (lvl.sockets || []).map((s) => ({ ...s }));
+        st.inventory = store.cloneInventory(lvl.inventory);
+        st.selectedStockType = null;
+        st.nextStockSeq = 1;
+        st.visualAngles = {};
+        st.visualPos = {};
+        st.pieces.forEach((p) => {
+          st.visualAngles[p.id] = p.orient;
+          st.visualPos[p.id] = { x: p.x, y: p.y };
+        });
+        st.beaconCharge = {};
+        st.moves = 0;
+        st.undoStack = [];
+        st.redoStack = [];
+        st.levelWon = false;
+        st.winTimer = 0;
+        st.selectedPieceId = null;
+        st.drag = null;
+        st.hint = null;
+        st.ghostPreview = null;
+        st.effects = [];
+        st.screen = "playing";
+        st.activeModal = null;
+        st.paused = false;
+        prevLitBeacons = new Set();
+        prevHitPearls = new Set();
+        prevActiveSwitches = new Set();
+        prevPurifiedSpores = new Set();
+        prevHitRelays = new Set();
+        audio.setZone(getZoneForLevel(6, lvl));
+        this.retrace(true);
+        ui.closeAllModals();
+        ui.syncScreen();
+        ui.syncHUD();
+      },
+
       startLevel(index) {
         if (endless) endless.stop();
+        store.state.isCustomPlay = false;
         audio.unlock();
         const levels = CC.LEVELS || [];
         const safeIdx = Math.max(0, Math.min(index, levels.length - 1));
@@ -585,6 +635,7 @@
     };
 
     ui = CC.UI.createUI(store, api);
+    editor = CC.Editor ? CC.Editor.createEditorUI(store, api, ui) : null;
     const input = CC.Input.createInput(canvas, renderer, store, api, ui);
     input.attach();
     audio.setSettings(store.state.save.settings);
