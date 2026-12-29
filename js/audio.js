@@ -1,20 +1,20 @@
 /* ==========================================================================
-   Coral Catoptric — Procedural Web Audio Soundscape
+   Coral Catoptric — Procedural Web Audio Soundscape v2
+   Zone-aware crystalline scales, independent volume controls & strategy foley
    ========================================================================== */
 (function (root) {
   "use strict";
   const CC = (root.CoralCatoptric = root.CoralCatoptric || {});
-
-  // Pentatonic glass-harp scale (C major / A minor sunlit lagoon feel)
-  const SCALE_HZ = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
+  const { ZONES } = CC.CONFIG;
 
   function createAudio() {
     let ctx = null;
     let masterGain = null;
     let ambienceGain = null;
     let ambienceStarted = false;
-    let settings = { sfx: true, ambience: true };
+    let settings = { sfx: true, ambience: true, sfxVolume: 0.85, ambienceVolume: 0.65 };
     let noteCounter = 0;
+    let activeScale = ZONES.shallows.scale;
 
     function ensureContext() {
       if (!ctx) {
@@ -23,7 +23,7 @@
         try {
           ctx = new AudioCtx();
           masterGain = ctx.createGain();
-          masterGain.gain.value = 0.7;
+          masterGain.gain.value = 0.72;
           masterGain.connect(ctx.destination);
 
           ambienceGain = ctx.createGain();
@@ -43,7 +43,6 @@
       if (ambienceStarted || !ctx || !ambienceGain) return;
       ambienceStarted = true;
 
-      // Soft warm underwater harmonic pad
       const freqs = [130.81, 196.0, 261.63];
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
@@ -51,7 +50,6 @@
       filter.Q.value = 0.8;
       filter.connect(ambienceGain);
 
-      // Gentle breathing LFO on filter cutoff
       const lfo = ctx.createOscillator();
       const lfoGain = ctx.createGain();
       lfo.type = "sine";
@@ -79,7 +77,8 @@
     function updateAmbienceGain() {
       if (!ctx || !ambienceGain) return;
       const now = ctx.currentTime;
-      const target = settings.ambience ? 0.9 : 0;
+      const vol = typeof settings.ambienceVolume === "number" ? settings.ambienceVolume : 0.65;
+      const target = settings.ambience ? vol * 1.1 : 0;
       ambienceGain.gain.cancelScheduledValues(now);
       ambienceGain.gain.setTargetAtTime(target, now, 0.35);
     }
@@ -89,9 +88,11 @@
       const c = ensureContext();
       if (!c) return;
       const o = opts || {};
+      const sfxScale = typeof settings.sfxVolume === "number" ? settings.sfxVolume : 0.85;
       const now = c.currentTime + (o.delay || 0);
       const dur = o.duration || 0.24;
-      const vol = o.volume || 0.14;
+      const vol = (o.volume || 0.14) * sfxScale;
+      if (vol <= 0.001) return;
 
       const osc = c.createOscillator();
       const g = c.createGain();
@@ -117,6 +118,12 @@
         if (c) startAmbience();
       },
 
+      setZone(zone) {
+        if (zone && Array.isArray(zone.scale) && zone.scale.length >= 7) {
+          activeScale = zone.scale;
+        }
+      },
+
       setSettings(next) {
         settings = { ...settings, ...next };
         if (ctx) updateAmbienceGain();
@@ -127,19 +134,19 @@
       },
 
       playClick() {
-        tone(520, { duration: 0.09, volume: 0.06, type: "triangle", endFreq: 420 });
+        tone(activeScale[4] || 440, { duration: 0.09, volume: 0.06, type: "triangle", endFreq: (activeScale[3] || 392) });
       },
 
       playRotate(orient) {
         const idx = ((orient % 4) + 4) % 4;
-        const base = SCALE_HZ[2 + idx];
+        const base = activeScale[2 + idx] || 392;
         tone(base, { duration: 0.19, volume: 0.11, type: "sine" });
         tone(base * 2, { duration: 0.11, volume: 0.04, type: "triangle", delay: 0.008 });
       },
 
       playMove() {
-        tone(220, { duration: 0.14, volume: 0.09, type: "sine", endFreq: 330 });
-        tone(440, { duration: 0.2, volume: 0.07, type: "triangle", delay: 0.03 });
+        tone(activeScale[0] || 261, { duration: 0.14, volume: 0.09, type: "sine", endFreq: activeScale[2] || 330 });
+        tone(activeScale[4] || 440, { duration: 0.2, volume: 0.07, type: "triangle", delay: 0.03 });
       },
 
       playError() {
@@ -147,31 +154,50 @@
       },
 
       playPearl() {
-        const base = SCALE_HZ[5 + (noteCounter++ % 3)];
+        const base = activeScale[5 + (noteCounter++ % 3)] || 523.25;
         tone(base, { duration: 0.34, volume: 0.12, type: "sine" });
         tone(base * 1.5, { duration: 0.28, volume: 0.07, type: "sine", delay: 0.05 });
       },
 
       playSwitch() {
-        tone(392, { duration: 0.22, volume: 0.1, type: "triangle" });
-        tone(587.33, { duration: 0.32, volume: 0.09, type: "sine", delay: 0.06 });
+        tone(activeScale[3] || 392, { duration: 0.22, volume: 0.1, type: "triangle" });
+        tone(activeScale[6] || 587.33, { duration: 0.32, volume: 0.09, type: "sine", delay: 0.06 });
+      },
+
+      playRelayBoost() {
+        tone(activeScale[4] || 440, { duration: 0.26, volume: 0.09, type: "sine", endFreq: (activeScale[7] || 659) * 1.25 });
+        tone(activeScale[6] || 587.33, { duration: 0.24, volume: 0.06, type: "triangle", delay: 0.04 });
+      },
+
+      playSporePurify() {
+        const s = activeScale;
+        tone(s[4] || 440, { duration: 0.22, volume: 0.1, type: "sine" });
+        tone(s[6] || 587.33, { duration: 0.3, volume: 0.09, type: "sine", delay: 0.05 });
+        tone(s[8] || 783.99, { duration: 0.42, volume: 0.08, type: "triangle", delay: 0.1 });
       },
 
       playBeacon() {
-        tone(523.25, { duration: 0.45, volume: 0.12, type: "sine" });
-        tone(659.25, { duration: 0.5, volume: 0.09, type: "triangle", delay: 0.04 });
-        tone(783.99, { duration: 0.6, volume: 0.08, type: "sine", delay: 0.09 });
+        const s = activeScale;
+        tone(s[5] || 523.25, { duration: 0.45, volume: 0.12, type: "sine" });
+        tone(s[7] || 659.25, { duration: 0.5, volume: 0.09, type: "triangle", delay: 0.04 });
+        tone(s[8] || 783.99, { duration: 0.6, volume: 0.08, type: "sine", delay: 0.09 });
       },
 
       playHint() {
-        tone(659.25, { duration: 0.22, volume: 0.08, type: "sine" });
-        tone(880, { duration: 0.32, volume: 0.08, type: "sine", delay: 0.08 });
+        tone(activeScale[7] || 659.25, { duration: 0.22, volume: 0.08, type: "sine" });
+        tone((activeScale[4] || 440) * 2, { duration: 0.32, volume: 0.08, type: "sine", delay: 0.08 });
+      },
+
+      playAchievement() {
+        const notes = [activeScale[4], activeScale[6], activeScale[8], activeScale[5] * 2];
+        notes.forEach((f, i) => tone(f || 523, { duration: 0.42, volume: 0.09, type: "sine", delay: i * 0.07 }));
       },
 
       playWin() {
-        const notes = [392.0, 493.88, 587.33, 783.99, 987.77];
+        const s = activeScale;
+        const notes = [s[3], s[5], s[6], s[8], s[5] * 2];
         notes.forEach((f, i) => {
-          tone(f, {
+          tone(f || 523, {
             duration: 0.65 + i * 0.08,
             volume: 0.11,
             type: i % 2 === 0 ? "sine" : "triangle",

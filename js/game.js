@@ -5,7 +5,7 @@
   "use strict";
 
   const CC = (root.CoralCatoptric = root.CoralCatoptric || {});
-  const { COLORS, BEACON_CHARGE_TIME, WIN_DELAY } = CC.CONFIG;
+  const { COLORS, ZONES, getZoneForLevel, BEACON_CHARGE_TIME, WIN_DELAY } = CC.CONFIG;
 
   function boot() {
     const canvas = document.getElementById("game-canvas");
@@ -22,6 +22,8 @@
     let prevLitBeacons = new Set();
     let prevHitPearls = new Set();
     let prevActiveSwitches = new Set();
+    let prevPurifiedSpores = new Set();
+    let prevHitRelays = new Set();
 
     function spawnRipple(gx, gy, rgba, radius) {
       if (store.state.save.settings.reducedMotion) return;
@@ -205,6 +207,9 @@
         prevLitBeacons = new Set();
         prevHitPearls = new Set();
         prevActiveSwitches = new Set();
+        prevPurifiedSpores = new Set();
+        prevHitRelays = new Set();
+        audio.setZone(ZONES.abyss);
         this.retrace(true);
         ui.closeAllModals();
         ui.syncScreen();
@@ -251,6 +256,9 @@
         prevLitBeacons = new Set();
         prevHitPearls = new Set();
         prevActiveSwitches = new Set();
+        prevPurifiedSpores = new Set();
+        prevHitRelays = new Set();
+        audio.setZone(getZoneForLevel(safeIdx, lvl));
 
         this.retrace(true);
         ui.closeAllModals();
@@ -277,6 +285,8 @@
         const lit = st.optics.litBeacons;
         const pearls = st.optics.hitPearls;
         const switches = st.optics.activeSwitches;
+        const spores = st.optics.purifiedSpores || new Set();
+        const relays = st.optics.hitRelays || new Set();
 
         if (!silent) {
           // Newly lit beacons
@@ -312,11 +322,34 @@
               audio.playSwitch();
             }
           }
+
+          // Newly purified spores
+          for (const sid of spores) {
+            if (!prevPurifiedSpores.has(sid)) {
+              const sp = (st.level.spores || []).find((item) => item.id === sid);
+              if (sp) {
+                spawnRipple(sp.x, sp.y, "142, 248, 228", 1.4);
+                spawnSparks(sp.x, sp.y, "255, 226, 178", 14);
+              }
+              audio.playSporePurify();
+            }
+          }
+
+          // Newly charged relays
+          for (const rid of relays) {
+            if (!prevHitRelays.has(rid)) {
+              const rel = (st.level.relays || []).find((item) => item.id === rid);
+              if (rel) spawnRipple(rel.x, rel.y, "130, 252, 232", 1.15);
+              audio.playRelayBoost();
+            }
+          }
         }
 
         prevLitBeacons = new Set(lit);
         prevHitPearls = new Set(pearls);
         prevActiveSwitches = new Set(switches);
+        prevPurifiedSpores = new Set(spores);
+        prevHitRelays = new Set(relays);
       },
 
       resetLevel() {
