@@ -161,12 +161,14 @@
       const st = store.state;
       if (!isActivePlay()) return;
       const pt = getCanvasPoint(e);
-      const cell = renderer.screenToCell(pt.x, pt.y);
+      // Gentle upward lift on touch screens so the player's finger never hides the piece or target
+      const touchLift = e.pointerType === "touch" && st.drag && st.drag.active ? -36 : 0;
+      const cell = renderer.screenToCell(pt.x, pt.y + touchLift);
       st.hoverCell = cell;
 
       if (st.drag && st.drag.pointerId === e.pointerId) {
         st.drag.curX = pt.x;
-        st.drag.curY = pt.y;
+        st.drag.curY = pt.y + touchLift;
         const dist = Math.hypot(pt.x - st.drag.startX, pt.y - st.drag.startY);
         if (st.drag.movable && dist > DRAG_THRESHOLD) {
           st.drag.active = true;
@@ -190,7 +192,8 @@
       }
 
       const pt = getCanvasPoint(e);
-      const cell = renderer.screenToCell(pt.x, pt.y);
+      const touchLift = e.pointerType === "touch" && drag.active ? -36 : 0;
+      const cell = renderer.screenToCell(pt.x, pt.y + touchLift);
 
       if (drag.active) {
         const piece = st.pieces.find((p) => p.id === drag.pieceId);
